@@ -1,0 +1,47 @@
+name: Windows test
+# Started by hand. Uses the published app on a clean Windows, one computer for each part.
+#   gh workflow run windows-test.yml -F script=@test.ps1 -f parts='["install","use"]'
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: PowerShell script to run
+        required: true
+        type: string
+      parts:
+        description: JSON list; each value reaches the script as PART
+        required: true
+        type: string
+        default: '["all"]'
+      os:
+        description: Windows version
+        required: true
+        type: choice
+        default: windows-2025
+        options: [windows-2022, windows-2025, windows-11-arm]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.part }}
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - shell: pwsh
+        env:
+          SCRIPT: ${{ inputs.script }}
+          PART: ${{ matrix.part }}
+        run: |
+          New-Item out -ItemType Directory -Force | Out-Null
+          Set-Content "$env:RUNNER_TEMP/test.ps1" $env:SCRIPT
+          & "$env:RUNNER_TEMP/test.ps1"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ inputs.os }}-${{ matrix.part }}
+          path: out/
+          if-no-files-found: warn
