@@ -90,12 +90,12 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .accessibilityLabel(Tr("Medya kaynağı", "Media source"))
-                    Text(Tr("Yalnızca açık masaüstü oynatıcıları denetlenir. İlk kullanımda macOS Otomasyon izni isteyebilir.",
-                            "Only open desktop players are controlled. macOS may ask for Automation permission on first use."))
+                    Text(Tr("Yalnızca Müzik ve Spotify uygulamaları görünür, tarayıcılar görünmez. İlk kullanımda macOS Otomasyon izni isteyebilir.",
+                            "Only the Music and Spotify apps show up, browsers do not. macOS may ask for Automation permission on first use."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(Tr("Güneş sürgüsü ekranın üzerine karartma filtresi uygular. Sıfırlamak için güneşe tıkla.",
-                            "The sun slider applies a screen dim overlay. Click the sun to reset."))
+                    Text(Tr("Karartma sürgüsü ekranın üzerine koyu bir filtre koyar, ekranın parlaklığını değiştirmez. Sıfırlamak için simgesine tıkla.",
+                            "The dim slider puts a dark filter over the screen and does not change its brightness. Click its icon to reset it."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

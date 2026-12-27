@@ -7,7 +7,7 @@ enum Page {
     var title: String {
         switch self {
         case .home: return "Isoletta"
-        case .focus: return Tr("Odak", "Focus")
+        case .focus: return Tr("Odak sayacı", "Focus timer")
         case .note: return Tr("Hızlı not", "Quick note")
         case .calc: return Tr("Hesap makinesi", "Calculator")
         case .settings: return Tr("Ayarlar", "Settings")
@@ -93,7 +93,7 @@ final class Surface: ObservableObject {
             let height: CGFloat = island && page == .home ? (state.track.length > 0 ? 248 : 220) : 484
             return CGSize(width: 348, height: height)
         }
-        if island { return CGSize(width: !state.message.isEmpty ? 242 : 178, height: 37) }
+        if island { return CGSize(width: !state.message.isEmpty || state.focusWaiting ? 242 : 178, height: 37) }
         return CGSize(width: 20, height: 124)
     }
 }
@@ -207,7 +207,11 @@ struct Panel: View {
                 Image(systemName: "timer")
                 Text(Focus.time(state.focus.remaining)).monospacedDigit()
                 Spacer()
-                Image(systemName: state.focus.end == nil ? "pause.fill" : "moon.fill")
+                if state.focus.end == nil { Image(systemName: "pause.fill") }
+            } else if state.focusWaiting {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(sky)
+                Text(Tr("Odak tamamlandı", "Focus complete"))
+                Spacer(minLength: 0)
             } else if !state.track.title.isEmpty {
                 Image(systemName: "music.note").foregroundStyle(.pink)
                 Text(state.track.title)
@@ -318,14 +322,14 @@ struct Panel: View {
     var quickFocus: some View {
         Button { surface.show(.focus, pin: true) } label: {
             HStack {
-                Image(systemName: "moon.fill").foregroundStyle(lilac)
-                Text(Tr("Odak", "Focus"))
+                Image(systemName: "timer").foregroundStyle(lilac)
+                Text(Tr("Odak sayacı", "Focus timer"))
                 Spacer()
                 Text(state.focus.finished ? Tr("Tamamlandı", "Done") : Focus.time(state.focus.remaining))
                     .monospacedDigit().foregroundStyle(lilac)
             }.padding(.horizontal, 12).frame(height: island ? 34 : 46)
         }
-        .accessibilityLabel(Tr("Odak", "Focus"))
+        .accessibilityLabel(Tr("Odak sayacı", "Focus timer"))
         .accessibilityValue(state.focus.finished ? Tr("Tamamlandı", "Done") : Focus.time(state.focus.remaining))
     }
 
@@ -361,7 +365,7 @@ struct Panel: View {
         VStack(spacing: 12) {
             audio
             HStack {
-                icon("sun.max.fill", Tr("Ekran filtresini sıfırla", "Reset screen dim")) { state.dim = 0 }
+                icon("circle.lefthalf.filled", Tr("Ekran filtresini sıfırla", "Reset screen dim")) { state.dim = 0 }
                 Slider(
                     value: $state.dim,
                     in: 0...70,
@@ -372,7 +376,7 @@ struct Panel: View {
                 .accessibilityValue(Localization.percent(Int(state.dim)))
                 Text(Localization.percent(Int(state.dim)))
                     .monospacedDigit().frame(width: 44, alignment: .trailing)
-            }.help(Tr("Yazılımsal ekran karartma", "Software screen dim"))
+            }.help(Tr("Ekranın üzerine koyu bir filtre koyar, parlaklığı değiştirmez", "Puts a dark filter over the screen and leaves the brightness as it is"))
         }.padding(12).background(tile, in: RoundedRectangle(cornerRadius: 18))
         media
         Spacer(minLength: 0)
@@ -473,6 +477,7 @@ struct Panel: View {
                     Button { state.adjustFocus(by: -300) } label: {
                         Text(Tr("-5 dk", "-5 min")).frame(maxWidth: .infinity)
                     }
+                    .opacity(state.focus.remaining > 300 ? 1 : 0.4)
                     .accessibilityLabel(Tr("5 dakika azalt", "Subtract 5 minutes"))
                     Button { state.adjustFocus(by: 300) } label: {
                         Text(Tr("+5 dk", "+5 min")).frame(maxWidth: .infinity)

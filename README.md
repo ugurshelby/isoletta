@@ -36,7 +36,7 @@ The panel waits at the edge of the screen as a thin handle. Move the pointer to 
 
 **Ada holds things for you.** On Windows, drop files on Ada, open the folder or message you need, and drag them out again. Mute every active microphone in Windows or keep the screen on from the same place.
 
-Quick notes, a focus timer, volume per app, audio output, Wi-Fi and Bluetooth lists, and screenshots are in the same panel.
+Quick notes and a focus timer are in the same panel. On Windows it also has volume per app, audio output, Wi-Fi and Bluetooth lists, and screenshots.
 
 ## Windows and macOS
 
@@ -50,7 +50,7 @@ Quick notes, a focus timer, volume per app, audio output, Wi-Fi and Bluetooth li
 | Calculator | Worked solutions, up to four functions, roots and intersections | Numeric derivative and integral, one graph |
 | Keep the screen on | Yes | Yes |
 | AI limits, volume per app, notifications in Ada | Yes | No |
-| File shelf, microphone switch, audio output | Yes | No |
+| File shelf, microphone switch, audio output, screenshots | Yes | No |
 | Opens from | Pointer, tray icon, Ctrl+Alt+K and Ctrl+Alt+A | Pointer, menu bar icon, ⌃⌥K and ⌃⌥A |
 
 What your device offers can differ by hardware and permissions. The [Windows guide](windows/README.md) covers every control.

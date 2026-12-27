@@ -173,6 +173,8 @@ final class CalculatorViewModel: ObservableObject {
             lastAnswer = value
             displayResult = CalculatorFormatter.format(value)
             errorMessage = nil
+        } catch MathError.missingVariableValue {
+            errorMessage = Tr("x için Analiz veya Grafik’i aç", "Use Calculus or Graph for x")
         } catch let error as MathError {
             errorMessage = error.localizedDescription
         } catch {

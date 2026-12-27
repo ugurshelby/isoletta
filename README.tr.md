@@ -31,7 +31,7 @@ Panel, ekranın kenarında ince bir tutamak olarak bekler. İmleci yaklaştırı
 
 **Ada dosyalarını bekletir.** Windows'ta dosyaları Ada'nın üzerine bırak, gideceği klasörü veya mesajı aç, sonra oradan sürükle. Windows'taki bütün etkin mikrofonları kapatmak ve ekranı açık tutmak da aynı yerde.
 
-Hızlı notlar, odak sayacı, uygulama başına ses, ses çıkışı seçimi, Wi-Fi ve Bluetooth listeleri ile ekran alıntısı da aynı panelde.
+Hızlı notlar ve odak sayacı da aynı panelde. Windows'ta bunlara uygulama başına ses, ses çıkışı seçimi, Wi-Fi ve Bluetooth listeleri ile ekran alıntısı eklenir.
 
 ## Windows ve macOS
 
@@ -45,7 +45,7 @@ Hızlı notlar, odak sayacı, uygulama başına ses, ses çıkışı seçimi, Wi
 | Hesap makinesi | Çözüm adımları, dört fonksiyona kadar grafik, kökler ve kesişimler | Sayısal türev ve integral, tek grafik |
 | Ekranı açık tutma | Var | Var |
 | AI limitleri, uygulama başına ses, Ada'da bildirimler | Var | Yok |
-| Dosya rafı, mikrofon düğmesi, ses çıkışı | Var | Yok |
+| Dosya rafı, mikrofon düğmesi, ses çıkışı, ekran alıntısı | Var | Yok |
 | Açma yolları | İmleç, tepsi simgesi, Ctrl+Alt+K ve Ctrl+Alt+A | İmleç, menü çubuğu simgesi, ⌃⌥K ve ⌃⌥A |
 
 Kullanabileceğin özellikler donanıma ve izinlere göre değişebilir. Bütün denetimler [Windows kılavuzunda](windows/README.tr.md).

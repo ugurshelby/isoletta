@@ -362,8 +362,10 @@ final class CalculatorTests: XCTestCase {
         XCTAssertThrowsError(try engine.evaluate("   ")) { error in
             XCTAssertEqual(error as? MathError, .emptyExpression)
         }
-        XCTAssertThrowsError(try engine.evaluate("(1 + 2")) { error in
-            XCTAssertEqual(error as? MathError, .mismatchedParentheses)
+        for unclosed in ["(1 + 2", "sin(30", "2 * (3 + (4"] {
+            XCTAssertThrowsError(try engine.evaluate(unclosed)) { error in
+                XCTAssertEqual(error as? MathError, .unclosedParenthesis)
+            }
         }
         XCTAssertThrowsError(try engine.evaluate("1 + 2)")) { error in
             XCTAssertEqual(error as? MathError, .mismatchedParentheses)
@@ -527,6 +529,17 @@ final class CalculatorTests: XCTestCase {
         XCTAssertEqual(CalculatorFormatter.format(.infinity), "Undefined")
         XCTAssertEqual(MathError.divisionByZero.errorDescription, "Division by zero")
         XCTAssertEqual(CalculatorMode.calculus.title, "Calculus")
+    }
+
+    func testCalculatorExampleAndVariableHint() {
+        let vm = CalculatorViewModel()
+        vm.expression = "√16+3²"
+        vm.evaluateExpression()
+        XCTAssertEqual(vm.displayResult, "13")
+        XCTAssertNil(vm.errorMessage)
+        vm.expression = "sin(x)+x²"
+        vm.evaluateExpression()
+        XCTAssertEqual(vm.errorMessage, "x için Analiz veya Grafik’i aç")
     }
 
     func testViewModelModeSwitchingAndPersistence() throws {

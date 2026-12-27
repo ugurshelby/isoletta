@@ -34,15 +34,16 @@ struct Focus: Equatable {
 
     mutating func adjust(by delta: Int, now: Date = Date()) {
         guard active else { return }
-        finished = false
         if let currentEnd = end {
             let left = max(0, Int(ceil(currentEnd.timeIntervalSince(now))))
-            let updated = min(max(1, left + delta), 86399)
+            guard left + delta > 0 else { return }
+            let updated = min(left + delta, 86399)
             remaining = updated
             length = max(length, updated)
             end = now.addingTimeInterval(Double(updated))
         } else {
-            let updated = min(max(1, remaining + delta), 86399)
+            guard remaining + delta > 0 else { return }
+            let updated = min(remaining + delta, 86399)
             remaining = updated
             length = max(length, updated)
         }
@@ -113,6 +114,7 @@ final class IsolettaState: ObservableObject {
     let calculator = CalculatorViewModel()
 
     @Published var focus = Focus()
+    @Published private var focusSeen = false
     @Published var volume = 0.0
     @Published var mute = false
     @Published var volumeEnabled = false
@@ -145,6 +147,13 @@ final class IsolettaState: ObservableObject {
     }
 
     var wifi: String { wifiStatus.label }
+
+    /// Ada keeps showing a finished session until someone opens it.
+    var focusWaiting: Bool { focus.finished && !focusSeen }
+
+    func seeFocus() {
+        if focusWaiting { focusSeen = true }
+    }
 
     var playerHelp: String {
         switch playerStatus {
@@ -315,9 +324,11 @@ final class IsolettaState: ObservableObject {
         if !focus.active {
             requestNotificationAuthorizationIfNeeded()
         }
+        let waited = focusWaiting
         var next = focus
         next.toggle(now)
         if next != focus { focus = next }
+        if waited { refreshLayout?() }
         if let end = focus.end {
             scheduleFocusNotification(for: end, now: now)
         } else {
@@ -327,16 +338,22 @@ final class IsolettaState: ObservableObject {
 
     func resetFocus(_ seconds: Int) {
         cancelFocusNotification()
+        let waited = focusWaiting
         var next = focus
         next.reset(seconds)
         if next != focus { focus = next }
+        if waited { refreshLayout?() }
     }
 
     func adjustFocus(by delta: Int, _ now: Date = Date()) {
         guard focus.active else { return }
         var next = focus
         next.adjust(by: delta, now: now)
-        if next != focus { focus = next }
+        guard next != focus else {
+            if delta < 0 { flash(Tr("Süre yetmiyor", "Not enough time left"), "timer") }
+            return
+        }
+        focus = next
         if let end = focus.end {
             scheduleFocusNotification(for: end, now: now)
         }
@@ -434,6 +451,7 @@ final class IsolettaState: ObservableObject {
     }
 
     private func completeFocus() {
+        focusSeen = false
         NSSound(named: NSSound.Name("Glass"))?.play()
         flash(Tr("Odak tamamlandı", "Focus complete"), "checkmark.circle.fill")
     }

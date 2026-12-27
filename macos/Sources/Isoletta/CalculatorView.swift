@@ -191,7 +191,7 @@ struct Calculator: View {
                 TextField(
                     "",
                     text: $viewModel.expression,
-                    prompt: Text(Tr("Ör. sin(x)+x²", "e.g. sin(x)+x²"))
+                    prompt: Text(viewModel.mode == .calculator ? Tr("Ör. √16+3²", "e.g. √16+3²") : Tr("Ör. sin(x)+x²", "e.g. sin(x)+x²"))
                         .foregroundColor(Color.white.opacity(0.34))
                 )
                 .textFieldStyle(.plain)

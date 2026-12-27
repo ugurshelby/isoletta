@@ -2,6 +2,16 @@
 
 Isoletta follows [semantic versioning](https://semver.org). Each section below becomes the notes of its release.
 
+## Unreleased
+
+Fixed on macOS:
+
+- *Hide in full screen* now hides the handle and Ada over full-screen apps. The keyboard shortcuts still open the panel there.
+- −5 min no longer ends a focus session that has less than five minutes left.
+- Ada shows a finished focus session until you open it, instead of for 2.5 seconds.
+- The focus timer has a timer icon and the dim slider no longer has a sun, so they are not mistaken for the Focus mode and the screen brightness of macOS.
+- The example in the calculator works in the calculator, and an expression with `x` or an open parenthesis says what to do.
+
 ## 1.1.0
 
 New on Windows:

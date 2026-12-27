@@ -53,6 +53,7 @@ enum MathError: Error, Equatable, LocalizedError, Sendable {
     case invalidNumber(String)
     case unexpectedToken(String)
     case mismatchedParentheses
+    case unclosedParenthesis
     case unknownIdentifier(String)
     case invalidArgumentCount(function: String, expected: String, got: Int)
     case maxDepthExceeded(limit: Int)
@@ -79,6 +80,8 @@ enum MathError: Error, Equatable, LocalizedError, Sendable {
             return Tr("Beklenmeyen ifade: \(token)", "Unexpected token: \(token)")
         case .mismatchedParentheses:
             return Tr("Parantezler eşleşmiyor", "Mismatched parentheses")
+        case .unclosedParenthesis:
+            return Tr("Parantezi kapat", "Close the parenthesis")
         case .unknownIdentifier(let name):
             return Tr("Bilinmeyen sembol: \(name)", "Unknown symbol: \(name)")
         case .invalidArgumentCount(let fn, let expected, let got):
@@ -770,7 +773,7 @@ private final class MathParser {
             }
             let expr = try parseAdditive(depth: innerDepth)
             guard currentToken == .rightParen else {
-                throw MathError.mismatchedParentheses
+                throw currentToken == nil ? MathError.unclosedParenthesis : MathError.mismatchedParentheses
             }
             advance()
             return expr
@@ -798,7 +801,7 @@ private final class MathParser {
             }
 
             guard currentToken == .rightParen else {
-                throw MathError.mismatchedParentheses
+                throw currentToken == nil ? MathError.unclosedParenthesis : MathError.mismatchedParentheses
             }
             advance()
 

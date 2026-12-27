@@ -45,10 +45,20 @@ final class FocusTests: XCTestCase {
         timer.reset(180)
         timer.toggle(t)
         timer.adjust(by: -300, now: t)
-        XCTAssertEqual(timer.remaining, 1)
+        XCTAssertEqual(timer.remaining, 180, "Too little time left to subtract")
         XCTAssertTrue(timer.active)
-        XCTAssertTrue(timer.tick(t.addingTimeInterval(1)))
+        XCTAssertFalse(timer.tick(t.addingTimeInterval(179)))
+        XCTAssertTrue(timer.tick(t.addingTimeInterval(180)))
         XCTAssertTrue(timer.finished)
+
+        timer.reset(300)
+        timer.toggle(t)
+        timer.toggle(t)
+        timer.adjust(by: -300, now: t)
+        XCTAssertEqual(timer.remaining, 300, "The same while paused")
+        timer.adjust(by: 1, now: t)
+        timer.adjust(by: -300, now: t)
+        XCTAssertEqual(timer.remaining, 1)
 
         timer.reset(600)
         timer.toggle(t)
@@ -72,6 +82,25 @@ final class FocusTests: XCTestCase {
         timer.adjust(by: 300, now: t)
         XCTAssertEqual(timer.remaining, 600)
         XCTAssertFalse(timer.active)
+    }
+
+    @MainActor
+    func testFinishedSessionWaitsUntilSeen() {
+        let t = Date()
+        let state = IsolettaState()
+        state.resetFocus(1)
+        state.toggleFocus(t.addingTimeInterval(-5))
+        XCTAssertFalse(state.focusWaiting)
+        state.update()
+        XCTAssertTrue(state.focus.finished)
+        XCTAssertTrue(state.focusWaiting)
+        state.seeFocus()
+        XCTAssertFalse(state.focusWaiting)
+        state.toggleFocus(t.addingTimeInterval(-5))
+        state.update()
+        XCTAssertTrue(state.focusWaiting, "The next session is announced again")
+        state.resetFocus(60)
+        XCTAssertFalse(state.focusWaiting)
     }
 
     func testCrossingSleep() {

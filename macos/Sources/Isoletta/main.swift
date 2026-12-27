@@ -7,6 +7,31 @@ final class FloatingPanel: NSPanel {
     override var canBecomeMain: Bool { false }
     override func cancelOperation(_ sender: Any?) { collapse?() }
     var collapse: (() -> Void)?
+    private var target: NSWindow.CollectionBehavior?
+    private var settling: Task<Void, Never>?
+
+    /// macOS does not move a visible window into or out of a full-screen space when its behavior changes.
+    /// It does so for a window that belongs to one space, so the change goes through such a step.
+    func settle(_ behavior: NSWindow.CollectionBehavior) {
+        guard behavior != target else { return }
+        let started = target != nil
+        target = behavior
+        settling?.cancel()
+        if started && isVisible && behavior.contains(.fullScreenNone) {
+            collectionBehavior = [.managed, .fullScreenNone, .ignoresCycle]
+        } else if started && isVisible && !isOnActiveSpace {
+            collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
+            orderFrontRegardless()
+        } else {
+            collectionBehavior = behavior
+            return
+        }
+        settling = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+            self?.collectionBehavior = behavior
+        }
+    }
 }
 
 @MainActor
@@ -37,12 +62,12 @@ final class Desktop: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func panelBehavior() -> NSWindow.CollectionBehavior {
+    private func panelBehavior(open: Bool) -> NSWindow.CollectionBehavior {
         let hideInFullScreen = UserDefaults.standard.object(forKey: "hideInFullScreen") as? Bool ?? true
         var behavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .stationary]
-        if !hideInFullScreen {
-            behavior.insert(.fullScreenAuxiliary)
-        }
+        // An app without a Dock icon stays above full-screen apps unless it opts out.
+        // A panel that the user opens with a shortcut still shows there.
+        behavior.insert(hideInFullScreen && !open ? .fullScreenNone : .fullScreenAuxiliary)
         return behavior
     }
 
@@ -98,7 +123,6 @@ final class Desktop: NSObject, NSApplicationDelegate {
         state.onAppearanceChange = { [weak self] in self?.applyAppearance() }
 
         let panelLevel = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
-        let behavior = panelBehavior()
 
         for surface in [edge, island] {
             let window = FloatingPanel(
@@ -114,7 +138,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
             window.hasShadow = false
             window.isMovable = false
             window.acceptsMouseMovedEvents = true
-            window.collectionBehavior = behavior
+            window.settle(panelBehavior(open: false))
             window.collapse = { [weak surface] in
                 guard let surface else { return }
                 if surface.page == .home {
@@ -127,7 +151,11 @@ final class Desktop: NSObject, NSApplicationDelegate {
             host.sizingOptions = []
             window.contentView = host
             panels.append(window)
-            surface.layout = { [weak self] in self?.place() }
+            surface.layout = { [weak self, weak surface] in
+                guard let self, let surface else { return }
+                if surface.island || surface.page == .focus { self.state.seeFocus() }
+                self.place()
+            }
             surface.keyboard = { [weak window] in window?.makeKey() }
         }
 
@@ -261,12 +289,10 @@ final class Desktop: NSObject, NSApplicationDelegate {
     }
 
     private func applyAppearance() {
-        let behavior = panelBehavior()
         let showIsland = UserDefaults.standard.object(forKey: "showIsland") as? Bool ?? true
         hotKeys.apply(UserDefaults.standard.bool(forKey: "hotkeys"))
         place(false)
         for (surface, window) in zip([edge, island], panels) {
-            window.collectionBehavior = behavior
             let visible = shown && (!surface.island || showIsland)
             if visible {
                 window.orderFrontRegardless()
@@ -284,6 +310,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
 
         for (surface, window) in zip([edge, island], panels) {
             guard let target = surface.island ? primaryScreen : edgeScreen(right: right) else { continue }
+            if surface.open { window.settle(panelBehavior(open: true)) }
             let size = surface.size(state)
             // The visible frame leaves out a Dock that is on this edge.
             let x = surface.island ? target.frame.midX - size.width / 2 :
@@ -301,6 +328,7 @@ final class Desktop: NSObject, NSApplicationDelegate {
                 window.orderOut(nil)
                 window.orderFrontRegardless()
             }
+            if !surface.open { window.settle(panelBehavior(open: false)) }
             let rect = CGRect(origin: CGPoint(x: x.rounded(), y: y.rounded()), size: size)
             if rect != window.frame {
                 if animate && !reduce {
