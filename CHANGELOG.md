@@ -2,7 +2,9 @@
 
 Isoletta follows [semantic versioning](https://semver.org). Each section below becomes the notes of its release.
 
-## Unreleased
+## 1.1.1
+
+This release fixes the macOS app. Nothing changes on Windows.
 
 Fixed on macOS:
 
