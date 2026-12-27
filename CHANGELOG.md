@@ -2,6 +2,15 @@
 
 Isoletta follows [semantic versioning](https://semver.org). Each section below becomes the notes of its release.
 
+## 1.1.2
+
+This release fixes the macOS app. Nothing changes on Windows.
+
+Fixed on macOS:
+
+- *Mute* says so when the current sound output cannot be muted. Before, nothing happened.
+- The low battery warning also shows when *Keep screen on* turns itself off at 20%.
+
 ## 1.1.1
 
 This release fixes the macOS app. Nothing changes on Windows.

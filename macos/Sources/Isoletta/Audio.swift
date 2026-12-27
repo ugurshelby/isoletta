@@ -354,6 +354,8 @@ final class AudioController: @unchecked Sendable {
             muteOK = left || right
         }
 
+        // Some outputs have a volume but no mute.
+        if muted && !muteOK { return false }
         return volumeOK || muteOK
     }
 }

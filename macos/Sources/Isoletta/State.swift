@@ -361,6 +361,8 @@ final class IsolettaState: ObservableObject {
 
     private func refreshSystemStatus() {
         let nextBattery = batteryReading()
+        // A forgotten request must not empty the battery. This comes first, so that its message does not replace the warning.
+        if awake, let info = nextBattery, !info.charging, info.percent <= 20 { setAwake(false) }
         if initialized, let prev = batteryInfo, let curr = nextBattery, !curr.charging, curr.percent < prev.percent {
             for threshold in [5, 10, 20] {
                 if prev.percent > threshold && curr.percent <= threshold {
@@ -370,8 +372,6 @@ final class IsolettaState: ObservableObject {
             }
         }
         if batteryInfo != nextBattery { batteryInfo = nextBattery }
-        // A forgotten request must not empty the battery.
-        if awake, let info = nextBattery, !info.charging, info.percent <= 20 { setAwake(false) }
 
         let nextWifi = wifiReading()
         if initialized && wifiStatus != nextWifi {
@@ -382,7 +382,12 @@ final class IsolettaState: ObservableObject {
 
     private func applyAudio(_ reading: AudioReading, ok: Bool) {
         if !ok {
-            flash(Tr("Ses değiştirilemedi", "Couldn’t change volume"), "speaker.slash")
+            let muteFailed = mute && !reading.muted
+            flash(
+                muteFailed ? Tr("Sessize alınamıyor", "This output can’t mute")
+                    : Tr("Ses değiştirilemedi", "Couldn’t change volume"),
+                "speaker.slash"
+            )
         }
         let changed = reading.enabled && (reading.volume != volume || reading.muted != mute)
         if volumeEnabled != reading.enabled { volumeEnabled = reading.enabled }
