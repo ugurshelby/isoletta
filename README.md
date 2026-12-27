@@ -72,6 +72,10 @@ Each [release](https://github.com/ugurshelby/isoletta/releases/latest) includes 
 
 Isoletta has no server and no telemetry. It looks for a new version only when you press *Check for updates*. Notes and preferences stay on your computer: in `%LOCALAPPDATA%\Isoletta` on Windows and in the app's preferences on macOS. More in [SECURITY.md](SECURITY.md).
 
+## What comes next
+
+Three ideas for Isoletta are on [one short page](https://ugurshelby.github.io/isoletta/ideas/?from=github). None of them is built yet. Your answers help decide what comes next, if anything.
+
 ## Contributing
 
 Reports and pull requests are welcome in English or Turkish. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).

@@ -38,7 +38,7 @@ jobs:
           mkdir -p out
           printf '%s\n' "$SCRIPT" > "$RUNNER_TEMP/test.sh"
           bash "$RUNNER_TEMP/test.sh"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ${{ inputs.os }}-${{ matrix.part }}

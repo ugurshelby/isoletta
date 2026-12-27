@@ -29,6 +29,8 @@ bash macos/package.sh
 
 Packages are written to `dist/`. If you change the website or a Markdown file, also run `python scripts/check_docs.py`.
 
+The *Mac test* and *Windows test* workflows run a script against the published app on a clean computer. Maintainers start them by hand.
+
 ## Text
 
 The interface is in Turkish and English. Write both at the call site:

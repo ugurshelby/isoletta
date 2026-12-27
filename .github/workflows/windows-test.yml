@@ -39,7 +39,7 @@ jobs:
           New-Item out -ItemType Directory -Force | Out-Null
           Set-Content "$env:RUNNER_TEMP/test.ps1" $env:SCRIPT
           & "$env:RUNNER_TEMP/test.ps1"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ${{ inputs.os }}-${{ matrix.part }}

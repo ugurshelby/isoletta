@@ -67,6 +67,10 @@ Paketlerin ücretli yayıncı sertifikası yok. Bu yüzden ilk açılışta uyar
 
 Isoletta'nın sunucusu yok, kullanım verisi toplamaz. Yeni sürüme yalnızca *Güncellemeleri denetle* düğmesine bastığında bakar. Notların ve tercihlerin bilgisayarında kalır: Windows'ta `%LOCALAPPDATA%\Isoletta`, macOS'ta uygulama tercihleri. Ayrıntılar [SECURITY.md](SECURITY.md) dosyasında.
 
+## Sırada ne var?
+
+Isoletta için üç fikir [kısa bir sayfada](https://ugurshelby.github.io/isoletta/tr/ideas/?from=github) duruyor. Hiçbiri henüz yapılmadı. Sırada ne olacağına cevaplara göre karar vereceğiz.
+
 ## Katkı ve lisans
 
 Hata bildirimlerini ve katkıları Türkçe veya İngilizce gönderebilirsin: [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)

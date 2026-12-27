@@ -4,7 +4,14 @@ updates:
     directory: /windows
     schedule:
       interval: monthly
+    # A new major version can change audio or hardware behaviour, so it is chosen by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
