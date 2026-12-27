@@ -1,0 +1,46 @@
+name: Mac test
+# Started by hand. Uses the published app on Apple hardware, one clean Mac for each part.
+#   gh workflow run mac-test.yml -F script=@test.sh -f parts='["screen","focus"]'
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: Bash script to run
+        required: true
+        type: string
+      parts:
+        description: JSON list; each value reaches the script as PART
+        required: true
+        type: string
+        default: '["all"]'
+      os:
+        description: macOS version
+        required: true
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-26, macos-26-intel]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.part }}
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - env:
+          SCRIPT: ${{ inputs.script }}
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir -p out
+          printf '%s\n' "$SCRIPT" > "$RUNNER_TEMP/test.sh"
+          bash "$RUNNER_TEMP/test.sh"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ inputs.os }}-${{ matrix.part }}
+          path: out/
+          if-no-files-found: warn
