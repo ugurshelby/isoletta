@@ -9,8 +9,8 @@ namespace Isoletta;
 // Do not disable services, unpair, or guess by display name.
 internal static class BluetoothAudio
 {
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    class Enumerator { }
+    // Windows can hand out one shared enumerator, already wrapped by NAudio. A class of our own would be refused for it.
+    static readonly Type enumerator=Type.GetTypeFromCLSID(new("BCDE0395-E52F-467C-8E3D-C4579291692E"))!;
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IDevices
     {
@@ -31,9 +31,17 @@ internal static class BluetoothAudio
     [StructLayout(LayoutKind.Sequential)]
     struct Request { public Guid Set; public uint Id,Flags; }
 
+    // The same first step as a request, without sending anything.
+    internal static bool Ready()
+    {
+        using var shared=new MMDeviceEnumerator();
+        bool ok=Activator.CreateInstance(enumerator) is IDevices;
+        return ok && shared.EnumerateAudioEndPoints(DataFlow.Render,NAudio.CoreAudioApi.DeviceState.Active).Count>=0;
+    }
+
     static bool SendTo(string deviceId,bool connect)
     {
-        var devices=(IDevices)new Enumerator();
+        var devices=(IDevices)Activator.CreateInstance(enumerator)!;
         IDevice? device=null;
         object? obj=null;
         try
@@ -48,7 +56,7 @@ internal static class BluetoothAudio
         {
             if (obj!=null) Marshal.ReleaseComObject(obj);
             if (device!=null) Marshal.ReleaseComObject(device);
-            Marshal.ReleaseComObject(devices);
+            // The enumerator can be the one NAudio still uses, so it is not released here.
         }
     }
 

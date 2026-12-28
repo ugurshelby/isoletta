@@ -2,6 +2,22 @@
 
 Isoletta follows [semantic versioning](https://semver.org). Each section below becomes the notes of its release.
 
+## 1.3.0
+
+This release is for Windows. The macOS app does not change.
+
+New:
+
+- **Quieter music during focus.** While the countdown runs, the app that plays your music goes down to 30% of its own level and comes back softly when you pause, stop or finish. The main volume and other apps stay as they are, and a level you set yourself is kept. *Panel settings → Lower music during focus* turns it off.
+- **Headphones in Ada.** When Bluetooth headphones connect, Ada shows them with their name, and their battery level if they report one.
+- The Bluetooth button on the home page shows the name of the connected device.
+
+Fixed:
+
+- Connecting paired Bluetooth headphones from the panel did nothing on some computers.
+
+In a browser all tabs get quieter, because Windows has one level for all of them. If Isoletta stops during focus, a small helper process puts the level back.
+
 ## 1.2.2
 
 This release is for Windows. The macOS app does not change.

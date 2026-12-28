@@ -196,9 +196,12 @@ internal sealed partial class Sidebar : Window
         }
         catch (Exception) { preferencesUnread = true; }
         if (profile == null) Startup.RepairAutoStart();
+        music = new(Folder);
+        bluetoothNames = new(()=>Dispatcher.BeginInvoke(()=>{ if (!closing) UpdateLabels(); }));
+        bluetoothNames.Start();
         device.MediaChanged=()=>Dispatcher.BeginInvoke(QueueMediaRefresh);
         Hardware.SoundChanged=()=>Dispatcher.BeginInvoke(SoundMoved);
-        Hardware.DevicesChanged=()=>Urge(()=>soundAt=microphoneAt=0);
+        Hardware.DevicesChanged=()=>Urge(()=>{soundAt=microphoneAt=0;outputMoved=Environment.TickCount64;});
         Microphones.Changed=()=>Urge(()=>microphoneAt=0);
         device.LinksChanged=()=>Urge(()=>linksAt=0);
         global::Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged+=NetworkMoved;
@@ -218,6 +221,8 @@ internal sealed partial class Sidebar : Window
         };
         Closed += (_,_) => {
             closing = true;
+            music?.Close();
+            bluetoothNames?.Stop();
             Hardware.SoundChanged = Hardware.DevicesChanged = Microphones.Changed = device.LinksChanged = null;
             global::Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged -= NetworkMoved;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplayChanged;
@@ -293,6 +298,7 @@ internal sealed partial class Sidebar : Window
         hideInFullscreen = !flags.Contains("over-games");
         yieldToWindows = !flags.Contains("over-windows");
         usageAlerts = flags.Contains("usage-alerts");
+        quietMusic = !flags.Contains("no-quiet-music");
         hotkeysEnabled = !flags.Contains("no-hotkeys");
         Screens.Choice = tokens.FirstOrDefault(t => t.StartsWith("screen=", StringComparison.Ordinal))?[7..] ?? "";
         Locale.Choice = tokens.FirstOrDefault(t => t.StartsWith("lang=", StringComparison.Ordinal))?[5..] ?? "auto";
@@ -411,6 +417,7 @@ internal sealed partial class Sidebar : Window
             lastBrightnessPoll = 0;
             ResetMonitors();
             island?.RestartWatchers();
+            bluetoothNames?.Start();
             _ = Poll(true);
             _ = PollMedia();
             Tick();
@@ -435,6 +442,7 @@ internal sealed partial class Sidebar : Window
         {
             deadline = null;
             focusTotal = TimeSpan.Zero;
+            DuckMusic(false);
             if (!preview) System.Media.SystemSounds.Asterisk.Play();
             if (island==null) Message(Tr("Odak süresi tamamlandı","Focus session complete"));
             else island.Notify(new("timer",Tr("Odak tamamlandı","Focus complete"),Tr("Kısa bir mola ver","Take a short break"),"done",Mint,Page.Focus,Priority:4),6000);
@@ -472,6 +480,8 @@ internal sealed partial class Sidebar : Window
 
     // Windows reports most changes itself. The times below only catch a report that never came.
     long soundAt, microphoneAt, linksAt, mediaAt;
+    long outputMoved=-60_000;
+    BluetoothNames? bluetoothNames;
     bool islandShown, readingMicrophone, microphoneWarningPending, linksFailed;
     bool IslandActive => island is { IsHidden: false };
     int LinkInterval => linksFailed ? 5_000 : 30_000;
@@ -764,7 +774,7 @@ internal sealed partial class Sidebar : Window
                 (collapsedPage == Page.Handle ? " handle" : "") +
                 (islandEnabled ? "" : " no-island") + (notifications ? "" : " no-alerts") +
                 (privateMode ? " private" : "") + (clearWindows ? " clear-windows" : "") +
-                (showText ? " show-text" : "") + (hideInFullscreen ? "" : " over-games")+(yieldToWindows ? "" : " over-windows")+(usageAlerts ? " usage-alerts" : "")+
+                (showText ? " show-text" : "") + (hideInFullscreen ? "" : " over-games")+(yieldToWindows ? "" : " over-windows")+(usageAlerts ? " usage-alerts" : "")+(quietMusic ? "" : " no-quiet-music")+
                 (hotkeysEnabled ? "" : " no-hotkeys")+" lang="+Locale.Choice+" timer="+(60*focusMinutes+focusSeconds)+
                 (Screens.Choice=="" ? "" : " screen="+Screens.Choice);
 

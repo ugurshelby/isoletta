@@ -224,6 +224,7 @@ public partial class App
             catch (Exception failure) { log.Add("Notification listener error "+failure.HResult.ToString("X8")); }
             UsageChecks.Run(log);
             ReliabilityChecks.Run(log);
+            MusicChecks.Run(log);
             if (Environment.GetCommandLineArgs().Contains("--usage"))
                 foreach (var report in await Task.WhenAll(AiUsage.Tools.Select(t=>AiUsage.Read(t))))
                     log.Add($"{report.Tool}: {report.State} {report.Note} "+string.Join(" ",report.Groups.SelectMany(g=>g.Windows).Select(w=>$"{(w.Weekly?"week":"5h")}={w.Left}% reset={w.Reset:u}"))+$" details={report.Details.Length}");
@@ -255,6 +256,16 @@ public partial class App
             log.Add($"Power · Balanced={plans.Any(p=>p.Id==Hardware.Balanced)}, performance={plans.Any(p=>p.Id==Hardware.Performance)}, active performance={plans.Any(p=>p.Current && p.Id==Hardware.Performance)}");
             log.Add($"Mixer available: {Hardware.Mixer().Count>0}");
             log.Add($"Saved Wi-Fi profiles available: {Networks.Profiles().Count>0}");
+            static void Require(bool ok,string name){if(!ok)throw new InvalidOperationException("Bluetooth · "+name);}
+            Require(await Task.Run(BluetoothAudio.Ready),"Bluetooth connect request");
+            int told=0;
+            var names=new BluetoothNames(()=>told++);
+            names.Add("le","{a}","");Require(names.Text==Tr("Bağlı","Connected"),"Nameless device");
+            names.Add("classic","{a}","JBL");Require(names.Text=="JBL","One device, two connections");
+            names.Add("mouse","{b}","Mouse");Require(names.Text==Tr("2 cihaz bağlı","2 connected"),"Two devices");
+            names.Remove("mouse");names.Remove("le");names.Remove("other");Require(names.Text=="JBL","Name stays");
+            names.Remove("classic");Require(names.Text==null && told==6,"No device");
+            log.Add("Bluetooth · connect request and connected device names OK");
             var state = new DeviceState();
             await state.RefreshConnections();
             log.Add($"Battery detected: {state.Battery.Percent >= 0}");
@@ -402,7 +413,7 @@ internal sealed partial class Sidebar
             Require(!prefPanel.privateMode && !prefPanel.clearWindows,"Control defaults and exact tokens");
             prefPanel.ParsePreferences(controls);
             Require(prefPanel.privateMode && prefPanel.clearWindows,"Control tokens round trip");
-            prefPanel.ParsePreferences("copyright not-handle not-manual no-hover-extra my-show-text over-games-2 over-windows-2 usage-alerts-off no-hotkeys-x reduce-motion-2 lang=en timer=900");
+            prefPanel.ParsePreferences("copyright not-handle not-manual no-hover-extra my-show-text over-games-2 over-windows-2 usage-alerts-off no-hotkeys-x no-quiet-music-2 reduce-motion-2 lang=en timer=900");
             Require(prefPanel.collapsedPage==Page.Rail,"Default rail preference");
             prefPanel.ChooseEdge(Page.Handle);
             string savedHandle=prefPanel.PreferenceText();
@@ -412,12 +423,12 @@ internal sealed partial class Sidebar
             Require(prefPanel.collapsedPage==Page.Handle,"Handle preference round trip");
             Require(Screens.Choice == "" && !prefPanel.right && prefPanel.autoHide && prefPanel.hoverEnabled && !Fx.Reduce &&
                 prefPanel.islandEnabled && prefPanel.notifications && !prefPanel.showText &&
-                prefPanel.hideInFullscreen && prefPanel.yieldToWindows && !prefPanel.usageAlerts && prefPanel.hotkeysEnabled &&
+                prefPanel.hideInFullscreen && prefPanel.yieldToWindows && !prefPanel.usageAlerts && prefPanel.hotkeysEnabled && prefPanel.quietMusic &&
                 Locale.Choice == "en" && prefPanel.focusMinutes == 15 && prefPanel.focusSeconds == 0, "Preference token isolation");
-            prefPanel.ParsePreferences("right manual no-hover reduce-motion no-island no-alerts show-text over-games over-windows usage-alerts no-hotkeys lang=tr timer=3665 screen=\\\\?\\DISPLAY#X");
+            prefPanel.ParsePreferences("right manual no-hover reduce-motion no-island no-alerts show-text over-games over-windows usage-alerts no-hotkeys no-quiet-music lang=tr timer=3665 screen=\\\\?\\DISPLAY#X");
             Require(prefPanel.right && !prefPanel.autoHide && !prefPanel.hoverEnabled && Fx.Reduce &&
                 !prefPanel.islandEnabled && !prefPanel.notifications && prefPanel.showText &&
-                !prefPanel.hideInFullscreen && !prefPanel.yieldToWindows && prefPanel.usageAlerts && !prefPanel.hotkeysEnabled &&
+                !prefPanel.hideInFullscreen && !prefPanel.yieldToWindows && prefPanel.usageAlerts && !prefPanel.hotkeysEnabled && !prefPanel.quietMusic && prefPanel.PreferenceText().Split(' ').Contains("no-quiet-music") &&
                 Locale.Choice == "tr" && Screens.Choice == @"\\?\DISPLAY#X" && prefPanel.focusMinutes == 61 && prefPanel.focusSeconds == 5, "Preference token flags");
         }
         finally
@@ -487,6 +498,14 @@ internal sealed partial class Sidebar
         Require(wifiDot==null,"Stale home UI");
         ShowPage(Page.Home);
         Require(wifiDot!.ContextMenu!=null && light!.ContextMenu!=null && play!.ContextMenu!=null,"Context menus");
+        var (minutesBefore,secondsBefore)=(focusMinutes,focusSeconds);
+        var focusMenu=panel.Children.OfType<Button>().Single(b=>System.Windows.Automation.AutomationProperties.GetName(b)==Tr("Odak","Focus")).ContextMenu;
+        focusMenu.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent));
+        focusMenu.Items.OfType<MenuItem>().Single(i=>Equals(i.Header,Tr("50 dakika","50 minutes"))).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Require(deadline!=null && focusTotal==TimeSpan.FromMinutes(50),"Focus from the menu");
+        ToggleFocus();
+        Require(!Focusing,"Focus ended");
+        (focusMinutes,focusSeconds)=(minutesBefore,secondsBefore);
         Require(FluentIcons.PathData("\uE701").Length>0,"Wi-Fi vector");
         var tip = new ToolTip { Content="Wi-Fi", Visibility=Visibility.Visible };
         tip.ApplyTemplate();

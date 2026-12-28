@@ -37,6 +37,7 @@ Open from the gear icon. The list scrolls and includes:
 - **Start with Windows:** Off by default. Adds or removes the `Isoletta` entry in Windows startup.
 - **Collapse on focus loss**, **Open on hover** (applies to both the panel and Ada), and **Reduce motion** (turns off transitions on both windows; Windows' animation setting is also respected, and keyboard page switches have no delay).
 - **Keyboard shortcuts:** Turns `Ctrl+Alt+K`, `Ctrl+Alt+A` and `Ctrl+Alt+M` on or off. Shows a message if another app already uses a shortcut.
+- **Lower music during focus:** On by default. See [Focus timer](#focus-timer).
 - **AI limit alerts:** Shown only when a supported AI CLI is installed.
 - **Island settings:** Turn Ada on or off, hide it in fullscreen apps, let it make way for windows, enable notification previews, or turn notifications off.
 - **Check for updates:** Asks GitHub for the latest version and opens the download page if there is one. Isoletta never checks on its own.
@@ -52,6 +53,7 @@ Ada runs at the top center of the primary screen, or the one you chose, in the s
 - **Microphone:** Mutes every active microphone in Windows and reads each one back. A microphone you plug in while muted is muted too. Unmuting opens only the ones Isoletta muted, and a message tells you if a device refused. While all are muted, idle Ada shows a red microphone; click it to unmute. An app that uses its own audio driver instead of the Windows microphone list is outside this control. If you quit while muted, Windows keeps the microphones muted.
 - **Keep screen on:** Stops the display and the computer from sleeping until you turn it off or quit. It ends by itself at 20% battery when not plugged in.
 - **Media and focus:** When both are active, cover art and the countdown share the same area. Starting, pausing, resuming, or ending focus controls the same timer on both surfaces.
+- **Headphones:** When Bluetooth headphones connect, Ada shows them with their name, and the battery level if they report one. Other devices keep the Bluetooth icon.
 - **Notifications:** Ada shows the sender app name by default. Open the bell to view the last 8 notifications received since Ada started. They stay in memory only. In *Panel settings → Island settings*, you can enable previews, disable notifications or turn on *Also clear in Windows*. This last option is off by default. When on, dismissing an alert also removes it in Windows. *Clear all* removes only the alerts still on Ada’s list. During focus, Ada counts notifications quietly and summarizes them at the end.
 - **Status and fullscreen:** Airplane mode, network, USB, Bluetooth, charging, and low-battery alerts follow what Windows reports. Ada hides in fullscreen apps by default.
 
@@ -111,7 +113,7 @@ Isoletta compares active Windows media sessions. In automatic mode, a playing so
 Left-click toggles the adapter. Right-click (or `Shift+F10` when focused) opens the list from both the narrow rail and the full panel. Top-right arrows refresh the scan.
 
 - **Wi-Fi:** Select a network to confirm open networks, enter a password, or use a saved Windows profile. Click the connected network to disconnect without turning Wi-Fi off. New personal connections use manual connect mode; enterprise networks need an existing profile. Windows may require location permission to scan.
-- **Bluetooth:** Lists paired and nearby devices. Put a new device in pairing mode and select it; depending on the request, enter a PIN, type the displayed code on the device, or confirm matching codes (Windows may also ask to confirm). Disconnecting keeps the pairing. Reconnect works for compatible Bluetooth audio drivers and GATT-capable Bluetooth LE devices. Some keyboards and mice wake and connect on their own; connections held by another app may remain active.
+- **Bluetooth:** The home button shows the name of the connected device. The list shows paired and nearby devices. Put a new device in pairing mode and select it; depending on the request, enter a PIN, type the displayed code on the device, or confirm matching codes (Windows may also ask to confirm). Disconnecting keeps the pairing. Reconnect works for compatible Bluetooth audio drivers and GATT-capable Bluetooth LE devices. Some keyboards and mice wake and connect on their own; connections held by another app may remain active.
 - **Privacy:** Isoletta does not save network passwords or device PINs in its files or logs; Windows manages those records.
 
 ## More controls
@@ -136,6 +138,14 @@ Open *More controls* from the bottom row of the panel. Available options depend 
 
 Pick a preset or enter minutes and seconds (`00:01` to `23:59:59`). The duration you start with is saved. While running or paused, add or subtract 5 minutes. Right-click Focus to start or end directly. Closing Isoletta stops the timer. Windows notification settings are not changed.
 
+While the countdown runs, the app that plays your music goes down to 30% of its own level over about 1.5 seconds. It comes back just as softly when you pause, stop or finish. The main volume and other apps stay as they are.
+
+- If you change the level of that app during focus, yours stays. Music you paused is not started again.
+- Nothing changes when Isoletta cannot tell for certain which app is playing, or when that app is using the microphone, such as a call in the browser. In a browser, all tabs get quieter: Windows has one level for all of them.
+- Only music that is playing when the countdown starts or resumes is lowered.
+- If Isoletta stops unexpectedly, a small helper process puts the level back. After a power cut it happens at the next start.
+- Turn it off with *Panel settings → Lower music during focus*.
+
 ## Notes
 
 Quick notes save automatically as plain text to `%LOCALAPPDATA%\Isoletta\not.txt`. If a note cannot be saved, Isoletta does not quit until you save it or choose to discard it. Use the copy button to copy the whole note.
@@ -151,6 +161,7 @@ Isoletta queries the installed CLI tools directly from a neutral temp folder. It
 - `%LOCALAPPDATA%\Isoletta\not.txt` — Quick note (plain text).
 - `%LOCALAPPDATA%\Isoletta\not-<date>.txt`: Written only when another Windows session changed the note at the same time, so neither text is lost.
 - `%LOCALAPPDATA%\Isoletta\microphones.txt`: The microphones that Isoletta muted, so it can open the same ones after a restart. Deleted when you unmute.
+- `%LOCALAPPDATA%\Isoletta\music.txt`: The level of the music app before focus lowered it, so it can be put back. Deleted when that is done.
 - `%LOCALAPPDATA%\Isoletta\preferences.txt` — Panel and Ada settings.
 - `%LOCALAPPDATA%\Isoletta\errors.log`: Technical details of an unexpected error, written only when one happens (at most two files of 64 KB). It is never sent anywhere.
 - `%LOCALAPPDATA%\Isoletta\claude-usage-blocked.txt`: The installed Claude Code version that does not know `/usage`, so it is not asked again.

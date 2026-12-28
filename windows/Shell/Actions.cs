@@ -71,10 +71,8 @@ internal sealed partial class Sidebar
             void Start(int minutes)
             {
                 if (Focusing) return;
-                focusMinutes = minutes;focusSeconds=0;SavePreferences();
-                focusTotal = FocusDuration;
-                deadline = FocusNow + FocusDuration;
-                UpdateLabels();
+                focusMinutes = minutes;focusSeconds=0;
+                ToggleFocus();
                 Message(Tr($"{minutes} dakikalık odak başladı",$"{minutes}-minute focus started"));
             }
             return Focusing

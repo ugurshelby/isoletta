@@ -34,14 +34,21 @@ internal sealed partial class Sidebar
             deadline = null;
         }
         paused=null;
+        DuckMusic(true);
         if (page==Page.Focus) ShowPage(Page.Focus,false);
         UpdateLabels();
     }
+
+    FocusMusic? music;
+    bool quietMusic=true;
+    // The music is low exactly while the countdown runs.
+    void DuckMusic(bool fresh)=>music?.Set(quietMusic && deadline!=null,fresh,device.Pinned is { } pin?pin[..pin.LastIndexOf('#')]:null);
 
     void PauseFocus()
     {
         if (paused is { } left) { deadline=FocusNow+left; paused=null; }
         else if (deadline!=null) { paused=FocusLeft; deadline=null; }
+        DuckMusic(false);
         if (page==Page.Focus) ShowPage(Page.Focus,false);
         UpdateLabels();
     }

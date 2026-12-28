@@ -176,12 +176,10 @@ internal sealed class BluetoothLinks : IDisposable
         bool released;
         lock (gate) released=leases.Remove(item.Key,out link);
         if (link!=null) Release(link);
-        if (!item.LowEnergy && item.Container!=Guid.Empty)
-        {
-            if (await Task.Run(()=>BluetoothAudio.Send(item.Container,false),token))
-                return await Verify(item,false,token);
-        }
-        if (!released && !await Task.Run(()=>BluetoothAudio.DisconnectAddress(item.Address),token))
+        // The audio driver only ends the music link and leaves the call link open. The adapter ends both.
+        bool sent=await Task.Run(()=>!released && BluetoothAudio.DisconnectAddress(item.Address) ||
+            !item.LowEnergy && BluetoothAudio.Send(item.Container,false),token);
+        if (!released && !sent)
             return Tr("Windows bu cihazın bağlantısını kesemedi.","Windows could not disconnect this device.");
         return await Verify(item,false,token);
     }

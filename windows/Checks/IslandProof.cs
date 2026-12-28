@@ -170,6 +170,31 @@ internal sealed partial class Sidebar
             D.Playing=true;CheckMic("countdown+song");
             D.HasMedia=D.Playing=false;host.ToggleFocus();
             D.MicrophoneMuted=lastMicrophone=null;ResetNotices();Observe();Expect("rest");
+            Require(IsHeadphones(4,1,[]) && IsHeadphones(4,6,["Audio.Headphone"]) && IsHeadphones(null,null,["Communication.Headset.Bluetooth"]) &&
+                !IsHeadphones(4,5,["Audio.Speaker"]) && !IsHeadphones(5,1,["Input.Keyboard"]) && !IsHeadphones(null,null,[]),"Headphone types");
+            long started=startup;startup=Environment.TickCount64-7000;
+            BluetoothArrived("le","","{a}",false);Expect("message");
+            BluetoothArrived("classic","Kulaklığım","{a}",true);Expect("device");
+            Require(notice is {Title:"Kulaklığım",Target:Page.BluetoothList} && body!.Children.OfType<HeadphoneArt>().Single() is {Opacity:1,Spread:0},"Headphone card");
+            var device=body;AddCharge(notice!,80);
+            Require(body==device && body!.Children.OfType<TextBlock>().Any(t=>t.Text==Tr("Kulaklık bağlandı · Pil %80","Headphones connected · Battery 80%")),"Battery joins the same card");
+            host.outputMoved=Environment.TickCount64;D.Sound-=7;Observe();Require(notice!.Icon==Headset && pending==null,"Level of the new output");
+            host.outputMoved=-60_000;D.Sound+=7;Observe();Require(notice!.Kind=="sound","Volume during the headphone card");
+            due=0;Expire();BluetoothLeft("le");Require(notice==null,"Still connected");
+            BluetoothLeft("classic");Expect("device");
+            Require(linked.Count==0 && body!.Children.OfType<HeadphoneArt>().Single().Opacity<.5,"Headphones left");
+            due=0;Expire();BluetoothArrived("mouse","Mouse","{b}",false);Expect("message");BluetoothLeft("mouse");due=0;Expire();
+            startup=started;BluetoothArrived("early","Kulaklığım","{c}",true);Require(notice==null || Environment.TickCount64-startup>6000,"Connected before the start");
+            linked.Clear();due=0;Expire();pending=null;
+            bool calm=Fx.Reduce;
+            try
+            {
+                var art=new HeadphoneArt();
+                Fx.Reduce=true;art.Arrive();Require(!art.HasAnimatedProperties,"Headphones with reduced motion");
+                Fx.Reduce=false;art.Arrive();Require(art.HasAnimatedProperties==Fx.Enabled && HeadphoneArt.Settled<=800,"Headphone movement");
+            }
+            finally { Fx.Reduce=calm; }
+            log.Add("Island · headphone card, battery, second connection and reduced motion OK");
             log.Add("Island · cleared alerts, late focus alerts, limit warnings and muted microphone OK");
             log.Add("Island · quiet focus, bounded notification history and clearing OK");
             Expand("shelf");Expect("shelf");
@@ -278,7 +303,7 @@ internal sealed partial class Sidebar
                 Minimize();
                 Notify(new("sound",Tr("Ses","Volume"),"","\uE767",Mint,Page.Volume,62));Place(22,384);
                 Notify(new("light",Tr("Parlaklık","Brightness"),"",Sun,Amber,Page.Light,78));Place(446,384);
-                Notify(new("bt",Tr("Kulaklık","Headphones"),Tr("Cihaz bağlandı","Device connected"),"headphones",Azure,Page.BluetoothList));Place(22,480);
+                Notify(new("bt",Tr("Kulaklık","Headphones"),Tr("Kulaklık bağlandı · Pil %80","Headphones connected · Battery 80%"),Headset,Kit.White,Page.BluetoothList,Priority:3));Place(22,480);
                 Notify(new("notice",Tr("Takvim","Calendar"),Tr("Tasarım toplantısı · 14.45","Design review · 14:45"),"calendar",Kit.White,Page.Home));Place(446,480);
                 host.deadline=null;
             }

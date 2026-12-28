@@ -44,7 +44,9 @@ internal sealed partial class Sidebar
             if(disposed)return;
             if(D.Sound>=0)
             {
-                if(oldSound!=null && (oldSound!=D.Sound || oldMute!=D.Silent))
+                // Headphones bring a level of their own. That is part of their card and not a second message.
+                bool moved=notice?.Icon==Headset && Environment.TickCount64-host.outputMoved<3000;
+                if(oldSound!=null && !moved && (oldSound!=D.Sound || oldMute!=D.Silent))
                     Notify(new("sound",D.Silent?Tr("Sessiz","Muted"):Tr("Ses","Volume"),"",D.Silent?"\uE74F":Speaker,
                         D.Silent?Coral:Mint,Page.Volume,D.Silent?0:D.Sound,3),1550);
                 oldSound=D.Sound;oldMute=D.Silent;
@@ -313,8 +315,7 @@ internal sealed partial class Sidebar
             Observe();
             ListenForDevices("usb","System.Devices.InterfaceClassGuid:=\"{A5DCBF10-6530-11D2-901F-00C04FB951ED}\"",
                 DeviceInformationKind.DeviceInterface);
-            string bt="(System.Devices.Aep.ProtocolId:=\"{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}\" OR System.Devices.Aep.ProtocolId:=\"{bb7bb05e-5972-42b5-94fc-76eaa7084d49}\")";
-            ListenForDevices("bt",bt+" AND System.Devices.Aep.IsConnected:=System.StructuredQueryType.Boolean#True",
+            ListenForDevices("bt",BluetoothNames.Connected,
                 DeviceInformationKind.AssociationEndpoint);
             _=WatchBrightness();
         }
@@ -364,18 +365,21 @@ internal sealed partial class Sidebar
         {
             try
             {
-                var watcher=DeviceInformation.CreateWatcher(query,Array.Empty<string>(),type);
+                var watcher=DeviceInformation.CreateWatcher(query,kind=="bt"?LinkDetails:[],type);
                 var names=new Dictionary<string,string>();
                 TypedEventHandler<DeviceWatcher,DeviceInformation> added=(_,device)=>Dispatcher.BeginInvoke(new Action(()=>{
                     if(disposed)return;
-                    string label=string.IsNullOrWhiteSpace(device.Name)?kind=="bt"?"Bluetooth":"USB":device.Name;
+                    if(kind=="bt"){BluetoothArrived(device);return;}
+                    string label=string.IsNullOrWhiteSpace(device.Name)?"USB":device.Name;
                     bool fresh=names.TryAdd(device.Id,label);
-                    if(fresh && Environment.TickCount64-startup>6000)
-                        Notify(new(kind,label,Tr("Cihaz bağlandı","Device connected"),kind=="bt"?"btlink":"usb",Mint,kind=="bt"?Page.BluetoothList:Page.Home));
+                    if(fresh && NewsAllowed)
+                        Notify(new(kind,label,Tr("Cihaz bağlandı","Device connected"),"usb",Mint,Page.Home));
                 }));
                 TypedEventHandler<DeviceWatcher,DeviceInformationUpdate> removed=(_,device)=>Dispatcher.BeginInvoke(new Action(()=>{
-                    if(!disposed && names.Remove(device.Id,out var label) && Environment.TickCount64-startup>6000)
-                        Notify(new(kind,label,Tr("Bağlantı kesildi","Disconnected"),kind=="bt"?Bt:"usb",Muted,kind=="bt"?Page.BluetoothList:Page.Home));
+                    if(disposed)return;
+                    if(kind=="bt"){BluetoothLeft(device.Id);return;}
+                    if(names.Remove(device.Id,out var label) && NewsAllowed)
+                        Notify(new(kind,label,Tr("Bağlantı kesildi","Disconnected"),"usb",Muted,Page.Home));
                 }));
                 TypedEventHandler<DeviceWatcher,DeviceInformationUpdate> updated=(_,_)=>{};
                 watcher.Added+=added;
@@ -401,6 +405,7 @@ internal sealed partial class Sidebar
                     try { w.Stop(); } catch (Exception) { }
             }
             watches.Clear();
+            linked.Clear();
         }
 
         [StructLayout(LayoutKind.Sequential)]

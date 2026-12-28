@@ -435,6 +435,7 @@ internal sealed partial class Sidebar
         AddToggle("opt-autohide", Tr("Arka plana geçince daralt","Collapse on focus loss"), autoHide, () => autoHide = !autoHide);
         AddToggle("opt-hover", Tr("Üzerine gelince aç","Open on hover"), hoverEnabled, () => hoverEnabled = !hoverEnabled);
         AddToggle("opt-motion", Tr("Hareketi azalt","Reduce motion"), Fx.Reduce, () => Fx.Reduce = !Fx.Reduce);
+        AddToggle("opt-music", Tr("Odakta müziği kıs","Lower music during focus"), quietMusic, () => { quietMusic = !quietMusic; DuckMusic(true); });
         AddOption("opt-hotkeys", Tr("Klavye kısayolları","Keyboard shortcuts"), hotkeysEnabled,
             () => {
                 hotkeysEnabled = !hotkeysEnabled;
@@ -489,7 +490,7 @@ internal sealed partial class Sidebar
         time!.Text = now.ToString("HH:mm");
         date!.Text = now.ToString(Tr("d MMMM dddd","dddd, MMM d"),Locale.Culture);
         wifiState!.Text = device.Wifi;
-        btState!.Text = device.Bluetooth;
+        btState!.Text = device.PairedRadio && bluetoothNames?.Text is { } linkedName ? linkedName : device.Bluetooth;
         focusState!.Text = !Focusing && focusSeconds==0 ? Tr($"{focusMinutes} dk",$"{focusMinutes} min") : span;
         ((Border)wifiDot!.Tag).Background = Ink(device.WifiOn || device.Wireless ? "#1285FC" : Tile);
         ((Border)btDot!.Tag).Background = Ink(device.PairedRadio ? "#1285FC" : Tile);

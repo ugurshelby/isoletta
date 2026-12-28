@@ -261,6 +261,7 @@ internal sealed partial class Sidebar
                 "shelf"=>string.Join("|",host.shelf.Items),
                 "alerts"=>alertIndex+"/"+history.Count+"/"+host.notifications+"/"+host.clearWindows+host.EffectiveNoticeAccess()+"/"+history.FirstOrDefault()?.NotificationId+history.FirstOrDefault()?.Title+history.FirstOrDefault()?.Text,
                 "event" when notice!.Level>=0=>notice.Kind+notice.Icon+notice.Title,
+                "event" when notice!.Icon==Headset=>notice.Icon+notice.Title+notice.Accent,
                 "event"=>notice!.ToString()+(notice.Kind=="media"?D.Art?.GetHashCode():0),
                 "countdown" or "focus"=>FocusTime.Length+"/"+host.paused+D.Playing+D.Title+silentCount+host.Focusing+D.Art?.GetHashCode(),
                 "media" or "song"=>D.TrackKey+D.Playing+D.BrowserMuted+D.CanPlay+D.CanPrevious+D.CanNext+D.Art?.GetHashCode()+D.Seekable+(int)D.Duration,
@@ -362,6 +363,7 @@ internal sealed partial class Sidebar
 
         void EventCard(Notice evt)
         {
+            if (evt.Icon==Headset) { HeadphoneCard(evt); return; }
             if (evt.Level>=0)
             {
                 var c=Frame(246,61,"level");

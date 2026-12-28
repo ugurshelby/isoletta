@@ -37,6 +37,7 @@ Dişli simgesinden açılır. Kaydırılabilir listede şunlar bulunur:
 - **Windows ile başlat:** Varsayılan olarak kapalıdır. Windows başlangıç kaydına `Isoletta` girdisini ekler veya kaldırır.
 - **Arka plana geçince daralt**, **Üzerine gelince aç** (panel ve Ada için birlikte çalışır) ve **Hareketi azalt** (iki pencerede de geçiş hareketlerini kapatır; Windows animasyon ayarı da dikkate alınır, klavyeden sayfa geçişinde bekleme olmaz).
 - **Klavye kısayolları:** `Ctrl+Alt+K`, `Ctrl+Alt+A` ve `Ctrl+Alt+M` kısayollarını açıp kapatır. Bir kısayol başka uygulamada kullanımdaysa uyarı gösterir.
+- **Odakta müziği kıs:** Varsayılan olarak açıktır. Ayrıntı: [Odak sayacı](#odak-sayacı).
 - **AI limit uyarısı:** Yalnızca desteklenen bir AI aracı kuruluysa görünür.
 - **Ada ayarları:** Ada'yı açıp kapatabilir, tam ekranda gizleyebilir, pencerelere yer açtırabilir, bildirim önizlemesini açabilir veya bildirimleri kapatabilirsin.
 - **Güncellemeleri denetle:** Son sürümü GitHub'a sorar, yenisi varsa indirme sayfasını açar. Isoletta kendiliğinden denetlemez.
@@ -52,6 +53,7 @@ Ada, ana ekranın veya seçtiğin ekranın üst ortasında Isoletta ile aynı i�
 - **Mikrofon:** Windows'taki bütün etkin mikrofonları kapatır ve her birinin kapandığını okuyarak doğrular. Kapalıyken taktığın mikrofon da kapatılır. Açarken yalnızca Isoletta'nın kapattıkları açılır; bir cihaz isteği kabul etmezse mesaj çıkar. Hepsi kapalıyken boştaki Ada kırmızı bir mikrofon gösterir, tıklayınca açılır. Windows'un mikrofon listesi yerine kendi ses sürücüsünü kullanan uygulamalar bunun dışındadır. Kapalıyken çıkarsan mikrofonlar Windows'ta kapalı kalır.
 - **Ekranı açık tut:** Kapatana veya uygulamadan çıkana kadar ekranın ve bilgisayarın uyumasını önler. Şarjda değilken pil %20'ye inince kendiliğinden kapanır.
 - **Medya ve odak birlikte:** İkisi aynı anda etkinse kapak ile geri sayım aynı alanda görünür. Odağı başlatma, duraklatma, sürdürme ve bitirme iki yüzeyde aynı sayacı yönetir.
+- **Kulaklık:** Bluetooth kulaklık bağlanınca Ada kulaklığı adıyla gösterir; kulaklık bildiriyorsa pil yüzdesi de yazar. Diğer cihazlarda Bluetooth ikonu kalır.
 - **Bildirimler:** Ada başlangıçta yalnızca gönderen uygulamanın adını gösterir. Zil simgesine tıklayarak Ada açıldıktan sonra gelen son 8 bildirimi görebilirsin. Bildirimler yalnızca bellekte tutulur. *Panel ayarları → Ada ayarları* bölümünde önizlemeyi açabilir, bildirimleri kapatabilir veya *Windows'tan da temizle* seçeneğini açabilirsin. Bu seçenek başlangıçta kapalıdır. Açarsan Ada’dan kaldırdığın bildirim Windows’tan da silinir. *Hepsini temizle* yalnızca Ada’nın listesinde kalan bildirimleri siler. Odak sırasında Ada bildirimleri sessizce sayar ve süre bitince özetler.
 - **Durum ve tam ekran:** Uçak modu, ağ, USB, Bluetooth, şarj ve düşük pil uyarıları Windows'un bildirdiği durumlara göre görünür. Tam ekran algılandığında Ada varsayılan olarak gizlenir.
 
@@ -111,7 +113,7 @@ Isoletta, etkin Windows medya oturumlarını karşılaştırır. Otomatik modda 
 Sol tık bağdaştırıcıyı açar veya kapatır. Sağ tık (veya odaktayken `Shift+F10`) hem dar çubukta hem geniş görünümde listeyi açar. Sağ üstteki oklar taramayı yeniler.
 
 - **Wi-Fi:** Açık ağ için onay ver, korumalı ağda parola gir veya kayıtlı Windows profilini kullan. Bağlı ağa tıklayarak Wi-Fi'yi kapatmadan bağlantıyı kesebilirsin. Yeni kişisel bağlantılar elle bağlanma modunu kullanır; kurumsal ağlar için kayıtlı profil gerekir. Tarama için Windows konum izni isteyebilir.
-- **Bluetooth:** Eşleşmiş ve yakındaki cihazları listeler. Yeni cihazı eşleştirme moduna alıp seç; gelen isteğe göre PIN gir, ekrandaki kodu diğer cihaza yaz veya eşleşen kodları onayla (Windows ayrıca onay isteyebilir). Bağlantıyı kesmek eşleştirmeyi silmez. Yeniden bağlantı, uyumlu Bluetooth ses sürücülerinde ve GATT destekli Bluetooth LE cihazlarında çalışır. Bazı klavye ve fareler kendi tuşlarıyla uyanıp bağlanır; başka uygulamanın tuttuğu bağlantı etkin kalabilir.
+- **Bluetooth:** Bağlı cihazın adı ana sayfadaki düğmede yazar. Liste, eşleşmiş ve yakındaki cihazları gösterir. Yeni cihazı eşleştirme moduna alıp seç; gelen isteğe göre PIN gir, ekrandaki kodu diğer cihaza yaz veya eşleşen kodları onayla (Windows ayrıca onay isteyebilir). Bağlantıyı kesmek eşleştirmeyi silmez. Yeniden bağlantı, uyumlu Bluetooth ses sürücülerinde ve GATT destekli Bluetooth LE cihazlarında çalışır. Bazı klavye ve fareler kendi tuşlarıyla uyanıp bağlanır; başka uygulamanın tuttuğu bağlantı etkin kalabilir.
 - **Gizlilik:** Isoletta, ağ parolasını veya cihaz PIN'ini kendi dosyalarına ya da günlüklerine kaydetmez; bu kayıtları Windows yönetir.
 
 ## Daha fazla denetim
@@ -136,6 +138,14 @@ Panelin alt sırasından *Daha fazla denetim* düğmesine tıkla. Burada görece
 
 Hazır süre seç veya dakika ve saniye gir (`00:01` ile `23:59:59` arası). Başlattığın süre kaydedilir. Çalışırken veya duraklatıldığında 5 dakika ekleyip çıkarabilirsin. Odak düğmesine sağ tıklayarak doğrudan başlat veya bitir. Isoletta kapanınca sayaç durur. Windows bildirim ayarları değişmez.
 
+Sayaç çalışırken müziği çalan uygulama yaklaşık 1,5 saniyede kendi düzeyinin %30'una iner. Duraklatınca, bitirince veya süre dolunca aynı yumuşaklıkla geri gelir. Ana ses ve diğer uygulamalar değişmez.
+
+- Odak sırasında o uygulamanın sesini sen değiştirirsen senin ayarın kalır. Duraklattığın müzik yeniden başlatılmaz.
+- Isoletta hangi uygulamanın çaldığını kesin bilemiyorsa veya o uygulama mikrofonu kullanıyorsa (örneğin tarayıcıda görüşme) hiçbir ses değişmez. Tarayıcıda bütün sekmeler kısılır: Windows hepsi için tek düzey tutar.
+- Yalnızca sayaç başlarken veya sürdürülürken çalan müzik kısılır.
+- Isoletta beklenmedik biçimde kapanırsa küçük bir yardımcı süreç sesi geri açar. Elektrik kesilirse ses bir sonraki açılışta düzelir.
+- Kapatmak için: *Panel ayarları → Odakta müziği kıs*.
+
 ## Notlar
 
 Hızlı notlar düz metin olarak otomatik biçimde `%LOCALAPPDATA%\Isoletta\not.txt` dosyasına kaydedilir. Not kaydedilemezse, sen kaydedene veya silmeyi seçene kadar Isoletta kapanmaz. Kopyala düğmesi tüm notu panoya alır.
@@ -151,6 +161,7 @@ Isoletta, kurulu komut satırı araçlarını boş bir geçici klasörden doğru
 - `%LOCALAPPDATA%\Isoletta\not.txt` — Hızlı not (düz metin).
 - `%LOCALAPPDATA%\Isoletta\not-<tarih>.txt`: Yalnızca başka bir Windows oturumu aynı anda notu değiştirdiyse yazılır, böylece iki metin de kalır.
 - `%LOCALAPPDATA%\Isoletta\microphones.txt`: Isoletta'nın kapattığı mikrofonlar; yeniden başlatınca aynılarını açabilmesi için. Mikrofonu açınca silinir.
+- `%LOCALAPPDATA%\Isoletta\music.txt`: Odak kısmadan önce müzik uygulamasının ses düzeyi; geri açabilmek için. İş bitince silinir.
 - `%LOCALAPPDATA%\Isoletta\preferences.txt` — Panel ve Ada ayarları.
 - `%LOCALAPPDATA%\Isoletta\errors.log`: Beklenmeyen bir hatanın teknik ayrıntıları. Yalnızca hata olursa yazılır (en çok 64 KB'lık iki dosya) ve hiçbir yere gönderilmez.
 - `%LOCALAPPDATA%\Isoletta\claude-usage-blocked.txt`: `/usage` komutunu bilmeyen Claude Code sürümü; yeniden sorulmaması için tutulur.
