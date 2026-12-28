@@ -142,7 +142,7 @@ Hızlı notlar düz metin olarak otomatik biçimde `%LOCALAPPDATA%\Isoletta\not.
 
 ## AI limitleri
 
-Yalnızca **Claude Code**, **Codex** veya **Antigravity** kuruluysa alt araç satırında görünür. Kalan 5 saatlik ve haftalık limitleri yenilenme saatleriyle gösterir; ayrıntı kartında model grupları veya yaklaşık yerel kullanım yer alır. Sayfa açılınca güncellenir (5 dakika önbellekli) veya yenile düğmesiyle okunur.
+Yalnızca **Claude Code**, **Codex** veya **Antigravity** kuruluysa alt araç satırında görünür. Kalan 5 saatlik ve haftalık limitleri yenilenme saatleriyle gösterir; ayrıntı kartında model grupları veya yaklaşık yerel kullanım yer alır. Sayfa son okunan değerlerle hemen açılır ve 5 dakikadan eskiyse yenisini okur; yenile düğmesi her zaman yeniden okur. Bilgisayarında yalnızca yüzdeler, yenilenme saatleri, araç ve model grubu adları saklanır.
 
 Isoletta, kurulu komut satırı araçlarını boş bir geçici klasörden doğrudan sorgular. Kimlik dosyalarını açmaz. Claude Code kendi `/usage` komutunu bir model kullanmadan yanıtlar. Bu komutu bilmeyen bir sürüm olabilir diye çağrıda var olmayan bir model adı verilir; Anthropic isteği reddeder, kota harcanmaz ve o sürüme bir daha sorulmaz. Ayarlardan **AI limit uyarısı** açıldığında 15 dakikada bir kontrol eder ve ana limit %15 veya altına inince uyarır.
 

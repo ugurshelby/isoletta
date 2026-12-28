@@ -6,8 +6,11 @@ using System.Text.RegularExpressions;
 
 namespace Isoletta;
 
-internal enum UsageState { Ready, Missing, Failed }
-internal sealed record UsageWindow(bool Weekly,int Left,DateTimeOffset? Reset);
+internal enum UsageState { Ready, Missing, Failed, SignedOut }
+internal sealed record UsageWindow(bool Weekly,int Left,DateTimeOffset? Reset)
+{
+    public int Remaining(DateTimeOffset now)=>Reset<=now?100:Left;
+}
 internal sealed record UsageGroup(string Title,string Detail,UsageWindow[] Windows);
 internal sealed record UsageReport(string Tool,UsageState State,UsageGroup[] Groups,string[] Details,string Note="")
 {
@@ -47,23 +50,27 @@ internal static class AiUsage
     static bool claudeBlocked;
     internal static bool TakeClaudeBlock(){bool was=claudeBlocked;claudeBlocked=false;return was;}
 
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string,string> paths=new();
     public static string? Locate(string tool)
     {
         try
         {
-            return tool switch
+            if(paths.TryGetValue(tool,out var cached) && File.Exists(cached))return cached;
+            var path=tool switch
             {
-                Claude=>OnPath("claude.exe")??OnPath("claude.cmd",Unwrap)??Existing(Path.Combine(Home,".local","bin","claude.exe")),
+                Claude=>OnPath("claude.exe")??OnPath("claude.cmd",Unwrap)??Existing(Path.Combine(Home,".local","bin","claude.exe"))??OnPath("claude.cmd"),
                 Codex=>StoreCodex()??OnPath("codex.exe")??OnPath("codex.cmd"),
                 _=>OnPath("agy.exe")??Existing(Path.Combine(Home,".gemini","bin","agy.exe")),
             };
+            if(path!=null)paths[tool]=path;
+            return path;
         }
         catch(Exception){ return null; }
     }
 
     static string? Existing(string path)=>File.Exists(path)?path:null;
 
-    static string? OnPath(string file,Func<string,string>? map=null)
+    static string? OnPath(string file,Func<string,string?>? map=null)
     {
         // Relative entries could resolve inside whatever folder Isoletta was started from.
         foreach(var entry in (Environment.GetEnvironmentVariable("PATH")??"").Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries))
@@ -71,16 +78,17 @@ internal static class AiUsage
             var folder=entry.Trim('"');
             if(!Path.IsPathFullyQualified(folder))continue;
             var path=Path.Combine(folder,file);
-            if(File.Exists(path))return map==null?path:map(path);
+            if(File.Exists(path) && (map==null?path:map(path)) is { } found)return found;
         }
         return null;
     }
 
-    // npm installs a batch shim beside the real program. Prefer the program itself.
-    static string Unwrap(string shim)
+    // npm installs a batch shim beside the real program. Prefer the program itself, and pass over
+    // a shim whose program is gone: another installation later on the path can still work.
+    static string? Unwrap(string shim)
     {
         var real=Path.Combine(Path.GetDirectoryName(shim)!,"node_modules","@anthropic-ai","claude-code","bin","claude.exe");
-        return File.Exists(real)?real:shim;
+        return Existing(real);
     }
 
     static string? StoreCodex()
@@ -99,9 +107,13 @@ internal static class AiUsage
         return null;
     }
 
-    public static async Task<UsageReport> Read(string tool,CancellationToken cancel=default)
+    // Process.Start can itself take seconds. Keep it and parsing off the dispatcher.
+    public static Task<UsageReport> Read(string tool,CancellationToken cancel=default)=>
+        Task.Run(()=>ReadTool(tool,cancel),cancel);
+
+    static async Task<UsageReport> ReadTool(string tool,CancellationToken cancel)
     {
-        var path=await Task.Run(()=>Locate(tool),cancel);
+        var path=Locate(tool);
         if(path==null)return new(tool,UsageState.Missing,[],[]);
         using var limit=CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(Patience);
@@ -117,13 +129,28 @@ internal static class AiUsage
         }
         catch(OperationCanceledException) when(!cancel.IsCancellationRequested)
         { return Failed(tool,Tr("Yanıt gelmedi","No response")); }
+        catch(SignInRequired)
+        { return new(tool,UsageState.SignedOut,[],[],Tr("Oturum aç","Sign in")); }
         catch(Exception e) when(e is not OperationCanceledException)
-        { return Failed(tool,Tr("Okunamadı. Oturumun açık mı?","Could not read. Are you signed in?")); }
+        { return Failed(tool,Tr("Bağlantını kontrol edip tekrar dene.","Check your connection and retry.")); }
     }
 
     static UsageReport Failed(string tool,string note)=>new(tool,UsageState.Failed,[],[],note);
 
-    static Process Start(string path,string[] args)
+    sealed class SignInRequired : Exception;
+    static bool NeedsSignIn(string text)=>
+        text.Contains("not logged in",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("not signed in",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("please log in",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("please sign in",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("please run /login",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("run 'agy auth login'",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("login required",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("not authenticated",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("authentication required",StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("requires ChatGPT authentication",StringComparison.OrdinalIgnoreCase);
+
+    static Process Start(string path,string[] args,Action? signedOut=null)
     {
         // A neutral folder keeps the tools from loading project instructions or hooks.
         var folder=Path.Combine(Path.GetTempPath(),"Isoletta");
@@ -134,7 +161,7 @@ internal static class AiUsage
         foreach(var arg in args)info.ArgumentList.Add(arg);
         var process=Process.Start(info)??throw new IOException("Process did not start");
         // An unread error pipe eventually fills and blocks the tool.
-        process.ErrorDataReceived+=(_,_)=>{};
+        process.ErrorDataReceived+=(_,e)=>{if(signedOut!=null && e.Data is { } line && NeedsSignIn(line))signedOut();};
         process.BeginErrorReadLine();
         return process;
     }
@@ -147,12 +174,15 @@ internal static class AiUsage
 
     static async Task<string> Capture(string path,string[] args,CancellationToken cancel)
     {
-        using var process=Start(path,args);
+        bool signedOut=false;
+        using var process=Start(path,args,()=>signedOut=true);
         try
         {
             process.StandardInput.Close();
             var text=await process.StandardOutput.ReadToEndAsync(cancel);
             await process.WaitForExitAsync(cancel);
+            // Always let ParseClaude check num_turns on a structured response.
+            if(!text.TrimStart().StartsWith('{') && (signedOut || NeedsSignIn(text)))throw new SignInRequired();
             return text;
         }
         finally { Stop(process); }
@@ -177,7 +207,9 @@ internal static class AiUsage
                     using var message=JsonDocument.Parse(line);
                     var root=message.RootElement;
                     if(!root.TryGetProperty("id",out var got) || got.ValueKind!=JsonValueKind.Number || got.GetInt32()!=id)continue;
-                    return root.TryGetProperty("result",out var result)?result.GetRawText():throw new IOException("Request refused");
+                    if(root.TryGetProperty("result",out var result))return result.GetRawText();
+                    if(NeedsSignIn(line))throw new SignInRequired();
+                    throw new IOException("Request refused");
                 }
                 throw new IOException("Server closed");
             }
@@ -218,6 +250,7 @@ internal static class AiUsage
     internal static UsageReport ParseAntigravity(string json)
     {
         using var document=JsonDocument.Parse(json);
+        if(NeedsSignIn(json))throw new SignInRequired();
         var data=document.RootElement.GetProperty("command").GetProperty("data");
         var groups=new List<UsageGroup>();
         foreach(var group in data.GetProperty("groups").EnumerateArray())
@@ -251,6 +284,7 @@ internal static class AiUsage
             claudeBlocked=true;
             return Failed(Claude,Tr("Bu Claude Code sürümü desteklenmiyor","This Claude Code version is not supported"));
         }
+        if(!root.TryGetProperty("result",out _) && NeedsSignIn(json))throw new SignInRequired();
         var windows=new List<UsageWindow>();
         var details=new List<string>();
         var extra=new List<UsageGroup>();
@@ -270,6 +304,7 @@ internal static class AiUsage
             else if(line.StartsWith("Last ",StringComparison.Ordinal))breakdown=true;
             if(breakdown && line.Length>0)details.Add(line.Trim());
         }
+        if(windows.Count==0 && NeedsSignIn(json))throw new SignInRequired();
         if(windows.Count==0)throw new FormatException("No limits");
         return new(Claude,UsageState.Ready,[new("Claude","",[..windows]),..extra],[..details]);
     }
@@ -277,7 +312,7 @@ internal static class AiUsage
     // "Dec 24, 3:30pm (Europe/Istanbul)" has no year and may omit the minutes or the date.
     internal static DateTimeOffset? ClaudeReset(string text,DateTimeOffset now)
     {
-        var match=Regex.Match(text,@"^(?:([A-Z][a-z]{2}) (\d{1,2})(?:,| at) )?(\d{1,2})(?::(\d{2}))?(am|pm)(?: \(([^)]+)\))?$",RegexOptions.CultureInvariant);
+        var match=Regex.Match(text,@"^(?:([A-Z][a-z]{2}) (\d{1,2})(?:, (?<year>\d{4}))?(?:,| at) )?(\d{1,2})(?::(\d{2}))?(am|pm)(?: \(([^)]+)\))?$",RegexOptions.CultureInvariant);
         if(!match.Success)return null;
         var zone=TimeZoneInfo.Local;
         if(match.Groups[6].Success && !TimeZoneInfo.TryFindSystemTimeZoneById(match.Groups[6].Value,out zone!))return null;
@@ -290,10 +325,14 @@ internal static class AiUsage
         {
             int month=Array.IndexOf(CultureInfo.InvariantCulture.DateTimeFormat.AbbreviatedMonthNames,match.Groups[1].Value)+1;
             int number=int.Parse(match.Groups[2].Value);
-            if(month<1 || number<1 || number>DateTime.DaysInMonth(local.Year,month))return null;
-            day=new(local.Year,month,number);
+            if(month<1 || number<1 || number>31)return null;
+            // Claude Code writes the year only when it is not this one.
+            bool dated=match.Groups["year"].Success;
+            int year=dated?int.Parse(match.Groups["year"].Value):local.Year;
+            if(year<2000 || number>DateTime.DaysInMonth(year,month))return null;
+            day=new(year,month,number);
             // Late December can point at January.
-            if(day<local.Date.AddDays(-30))day=day.AddYears(1);
+            if(!dated && day<local.Date.AddDays(-30))day=day.AddYears(1);
         }
         else if(local.Hour*60+local.Minute>hour*60+minute)day=day.AddDays(1);
         var time=day.AddHours(hour).AddMinutes(minute);

@@ -817,7 +817,7 @@ internal sealed partial class Sidebar : Window
         hasCursor = false;
         if (page==Page.Calculator)LeaveCalculator();
         if (target!=Page.Usage)usageTool=null;
-        usageBoard=null;
+        LeaveUsage();
         if(target!=Page.Calculator)study=Study.Keys;
         if (page == Page.Notes && !SaveNote()) { ShowNoteRecovery(); Message(Tr("Önce notu kopyala","Copy your note first")); return; }
         if (page == Page.Settings && panel.Children.OfType<ScrollViewer>().FirstOrDefault() is { } sv) settingsScroll = sv.VerticalOffset;

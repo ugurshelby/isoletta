@@ -2,6 +2,18 @@
 
 Isoletta follows [semantic versioning](https://semver.org). Each section below becomes the notes of its release.
 
+## 1.2.2
+
+This release is for Windows. The macOS app does not change.
+
+- **AI limits open at once.** The page shows the last reading while a new one loads, also after a restart.
+- A clearer page: a ring for each limit, the reset time beside it, and the tool with the most left.
+- Each card says how old its numbers are, and whether its tool is signed out.
+- Claude was not read when a broken older installation came first on the path.
+- The weekly reset of Claude was missing when it falls in the next year.
+
+The last reading is kept in `%LOCALAPPDATA%\Isoletta`: percentages, reset times, and the names of the tools and model groups. Nothing about your account is saved.
+
 ## 1.2.1
 
 This release is for Windows. The app itself does not change, and neither does the macOS app.

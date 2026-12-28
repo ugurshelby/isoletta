@@ -142,7 +142,7 @@ Quick notes save automatically as plain text to `%LOCALAPPDATA%\Isoletta\not.txt
 
 ## AI limits
 
-Shown in the bottom tool row only if **Claude Code**, **Codex**, or **Antigravity** is installed. Displays remaining 5-hour and weekly quotas with reset times; click a card for model groups or approximate local usage details. Data refreshes on open (cached for 5 minutes) or via the refresh button.
+Shown in the bottom tool row only if **Claude Code**, **Codex**, or **Antigravity** is installed. Displays remaining 5-hour and weekly quotas with reset times; click a card for model groups or approximate local usage details. The page opens at once with the last reading and loads a new one if that is older than 5 minutes; the refresh button always reads again. Only percentages, reset times, and the names of tools and model groups are kept on your computer.
 
 Isoletta queries the installed CLI tools directly from a neutral temp folder. It never opens credential files. Claude Code answers its own `/usage` command without a model. In case a version does not know that command, the call names a model that does not exist, so Anthropic refuses it and no quota is spent; that version is not asked again. Enable **AI limit alerts** in Settings to check every 15 minutes and warn when a primary quota reaches 15% or lower.
 
