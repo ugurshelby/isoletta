@@ -6,17 +6,18 @@ A control panel on the left or right edge of your desktop and a small live islan
 
 ## Install, update and remove
 
-1. **Check the download (optional).** Compare the code below with the line for `Isoletta-Windows-x64.zip` in `SHA256SUMS.txt` on the [release page](https://github.com/ugurshelby/isoletta/releases/latest). The letters can be upper or lower case.
+1. **Download** [`Isoletta-Setup.exe`](https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Setup.exe).
+2. **Open it and choose *Install*.** The app has no paid publisher certificate, so SmartScreen may stop it: choose *More info*, then *Run anyway*. Setup installs for your account only and needs no administrator password. .NET is included.
+3. **Three short steps** show the panel and Ada on the first start.
+
+- **Update:** Open the new setup file. It closes Isoletta, saves your note first and replaces the old version. Your settings stay. This also works over a copy you extracted from the ZIP.
+- **Uninstall:** Use *Settings → Apps → Installed apps* in Windows. It asks whether to delete your note and settings too; they are in `%LOCALAPPDATA%\Isoletta`.
+- **ZIP:** The [release page](https://github.com/ugurshelby/isoletta/releases/latest) also has `Isoletta-Windows-x64.zip`. Extract all of it to a folder that can stay and open `Isoletta\Isoletta.exe`. To remove that copy, turn off *Start with Windows* in Isoletta, quit it and delete the folder.
+- **Check the download (optional):** Compare this code with the line for the file in `SHA256SUMS.txt` on the release page. The letters can be upper or lower case.
 
    ```powershell
-   Get-FileHash "$HOME\Downloads\Isoletta-Windows-x64.zip"
+   Get-FileHash "$HOME\Downloads\Isoletta-Setup.exe"
    ```
-
-2. **Extract the full ZIP** to a folder that can stay, such as `%LOCALAPPDATA%\Programs`. Do not run it from inside the ZIP. Keep all files together; .NET is included.
-3. **Open `Isoletta\Isoletta.exe`.** The app has no paid publisher certificate, so SmartScreen may stop it: choose *More info*, then *Run anyway*. Three short steps show the panel and Ada on the first start.
-
-- **Update:** Quit Isoletta from the tray icon, delete the old `Isoletta` folder and extract the new ZIP in the same place. Your note and settings are kept in another folder.
-- **Uninstall:** Turn off *Start with Windows* in Settings, quit Isoletta, and delete the folder. To remove your note and settings too, delete `%LOCALAPPDATA%\Isoletta`.
 
 ## Open and close
 
@@ -163,7 +164,7 @@ Third-party notices for Fluent UI System Icons and NAudio are in [NOTICE.txt](NO
 Build instructions and contribution rules live in [CONTRIBUTING.md](../CONTRIBUTING.md). Requires the .NET 10 SDK on Windows.
 
 ```powershell
-./windows/package.ps1                      # publish dist/Isoletta, run --check, build ZIP
+./windows/package.ps1                      # publish dist/Isoletta, run --check, build the ZIP, and the setup file if Inno Setup 6 is installed
 .\dist\Isoletta\Isoletta.exe --check             # layout, input, calculator and status checks -> checks.log
 .\dist\Isoletta\Isoletta.exe --preview --lang en # render English preview PNGs (omit --lang en for Turkish)
 .\dist\Isoletta\Isoletta.exe --check --usage     # include live AI CLI limit reads

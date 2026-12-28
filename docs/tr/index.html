@@ -49,7 +49,7 @@
         <h1>Kenarda bekler. Yaklaşınca açılır.</h1>
         <p class="lead">Çalıştığın pencereden ayrılmadan sesi ayarla, şarkıyı duraklat, odak süresi başlat veya not al.</p>
         <div class="get-it">
-          <a class="button" href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Windows-x64.zip">Windows için indir<small>Windows 10 2004 ve üzeri, x64</small></a>
+          <a class="button" href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Setup.exe">Windows için indir<small>Windows 10 2004 ve üzeri, x64</small></a>
           <a class="button" href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-macOS.dmg">macOS için indir<small>macOS 13 ve üzeri, Apple Silicon ve Intel</small></a>
         </div>
         <p class="facts">Ücretsiz ve açık kaynak. Hesap gerektirmez. Türkçe ve İngilizce.</p>
@@ -171,11 +171,11 @@
         <div class="packs">
           <article class="pack">
             <h3>Windows</h3>
-            <p>Kurulum sihirbazı yok. .NET pakete dahil.</p>
-            <a class="button" href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Windows-x64.zip">Windows için indir<small>Windows 10 2004 ve üzeri, x64</small></a>
+            <p>Tek kurulum dosyası. .NET pakete dahil.</p>
+            <a class="button" href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Setup.exe">Windows için indir<small>Windows 10 2004 ve üzeri, x64</small></a>
             <ol>
-            <li>ZIP’in tamamını kalıcı bir klasöre çıkar.</li>
-            <li><code>Isoletta\Isoletta.exe</code> dosyasını aç.</li>
+            <li><code>Isoletta-Setup.exe</code> dosyasını aç. Windows uyarırsa aşağıdaki adıma bak.</li>
+            <li>Kur’a tıkla. Yönetici parolası gerekmez.</li>
             <li>Üç kısa adım paneli ve Ada’yı gösterir. İstersen atla.</li>
             </ol>
           </article>
@@ -195,8 +195,9 @@
           <div>
             <p>Yayıncı sertifikaları her yıl ücretlidir ve Isoletta’nın sertifikası yok. İki sistem de sertifikasız her uygulama için uyarır.</p>
             <p><b>Windows:</b> Ek bilgi’ye, ardından Yine de çalıştır’a tıkla. <b>macOS:</b> Isoletta’yı bir kez açmayı dene. Sonra Sistem Ayarları, Gizlilik ve Güvenlik bölümünde Yine de Aç’a tıkla. <a href="https://support.apple.com/tr-tr/102445">Apple’ın kılavuzu</a></p>
-            <p><b>Windows’ta güncelleme:</b> Isoletta’dan çık, eski klasörü sil, yeni ZIP’i aynı yere çıkar. Notun ve ayarların kalır.</p>
-            <p>İndirdiğin dosyayı <a href="https://github.com/ugurshelby/isoletta/releases/latest">sürüm sayfasındaki</a> <code>SHA256SUMS.txt</code> ile karşılaştırabilirsin. PowerShell: <code>Get-FileHash Isoletta-Windows-x64.zip</code>. Terminal: <code>shasum -a 256 Isoletta-macOS.dmg</code>.</p>
+            <p><b>Windows’ta güncelleme:</b> Yeni kurulum dosyasını indirip aç. Isoletta’yı kapatır ve eski sürümün yerine geçer. Notun ve ayarların kalır.</p>
+            <p><b>Kurulum dosyası istemiyorsan:</b> <a href="https://github.com/ugurshelby/isoletta/releases/latest">Sürüm sayfasında</a> kendin çıkarabileceğin bir ZIP de var.</p>
+            <p>İndirdiğin dosyayı <a href="https://github.com/ugurshelby/isoletta/releases/latest">sürüm sayfasındaki</a> <code>SHA256SUMS.txt</code> ile karşılaştırabilirsin. PowerShell: <code>Get-FileHash Isoletta-Setup.exe</code>. Terminal: <code>shasum -a 256 Isoletta-macOS.dmg</code>.</p>
           </div>
         </details>
         <details>

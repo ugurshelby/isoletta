@@ -5,7 +5,7 @@
   Windows ve macOS için. Ücretsiz, açık kaynak, hesap gerektirmez.
 </p>
 <p align="center">
-  <a href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Windows-x64.zip"><b>Windows için indir</b></a> ·
+  <a href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Setup.exe"><b>Windows için indir</b></a> ·
   <a href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-macOS.dmg"><b>macOS için indir</b></a> ·
   <a href="https://ugurshelby.github.io/isoletta/tr/">Web sitesi</a> ·
   <a href="README.md">English</a>
@@ -52,7 +52,7 @@ Kullanabileceğin özellikler donanıma ve izinlere göre değişebilir. Bütün
 
 ## Kurulum
 
-**Windows 10 2004 ve üzeri, x64.** ZIP'in tamamını yerinde kalacak bir klasöre, örneğin `%LOCALAPPDATA%\Programs` içine çıkar ve `Isoletta\Isoletta.exe` dosyasını aç. .NET pakete dahildir. [Güncelleme, doğrulama ve kaldırma](windows/README.tr.md#kurulum-güncelleme-ve-kaldırma)
+**Windows 10 2004 ve üzeri, x64.** `Isoletta-Setup.exe` dosyasını aç ve *Kur*'a tıkla. Yönetici parolası gerekmez, .NET pakete dahildir. Sürüm sayfasında ZIP de var. [Güncelleme, doğrulama ve kaldırma](windows/README.tr.md#kurulum-güncelleme-ve-kaldırma)
 
 **macOS 13 ve üzeri, Apple Silicon ve Intel.** DMG'yi aç, Isoletta'yı Uygulamalar klasörüne sürükle ve oradan başlat.
 

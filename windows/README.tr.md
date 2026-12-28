@@ -6,17 +6,18 @@ Windows masaüstünde sol veya sağ kenara yaslanan kontrol paneli ve üst ortad
 
 ## Kurulum, güncelleme ve kaldırma
 
-1. **İndirdiğin dosyayı doğrula (isteğe bağlı).** Aşağıdaki komutun verdiği kodu [sürüm sayfasındaki](https://github.com/ugurshelby/isoletta/releases/latest) `SHA256SUMS.txt` dosyasında `Isoletta-Windows-x64.zip` satırıyla karşılaştır. Harflerin büyük veya küçük olması fark etmez.
+1. [`Isoletta-Setup.exe`](https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Setup.exe) **dosyasını indir.**
+2. **Dosyayı aç ve *Kur*'a tıkla.** Uygulamanın ücretli yayıncı sertifikası olmadığı için SmartScreen durdurabilir: *Ek bilgi*, ardından *Yine de çalıştır*. Kurulum yalnızca senin hesabın içindir, yönetici parolası gerekmez. .NET pakete dahildir.
+3. **Üç kısa adım** ilk açılışta paneli ve Ada'yı gösterir.
+
+- **Güncelleme:** Yeni kurulum dosyasını aç. Önce notunu kaydedip Isoletta'yı kapatır, sonra eski sürümün yerine geçer. Ayarların kalır. ZIP'ten çıkardığın kopyanın üzerine de kurabilirsin.
+- **Kaldırma:** Windows'ta *Ayarlar → Uygulamalar → Yüklü uygulamalar* bölümünü kullan. Notunun ve ayarlarının da silinip silinmeyeceğini sorar; bunlar `%LOCALAPPDATA%\Isoletta` klasöründedir.
+- **ZIP:** [Sürüm sayfasında](https://github.com/ugurshelby/isoletta/releases/latest) `Isoletta-Windows-x64.zip` de var. Tamamını yerinde kalacak bir klasöre çıkar ve `Isoletta\Isoletta.exe` dosyasını aç. Bu kopyayı kaldırmak için Isoletta'da *Windows ile başlat* seçeneğini kapat, uygulamadan çık ve klasörü sil.
+- **İndirdiğin dosyayı doğrula (isteğe bağlı):** Aşağıdaki kodu sürüm sayfasındaki `SHA256SUMS.txt` dosyasında aynı dosyanın satırıyla karşılaştır. Harflerin büyük veya küçük olması fark etmez.
 
    ```powershell
-   Get-FileHash "$HOME\Downloads\Isoletta-Windows-x64.zip"
+   Get-FileHash "$HOME\Downloads\Isoletta-Setup.exe"
    ```
-
-2. **ZIP'in tamamını çıkar.** Yerinde kalacak bir klasör seç, örneğin `%LOCALAPPDATA%\Programs`. ZIP'in içinden çalıştırma. Dosyaları bir arada tut; .NET pakete dahildir.
-3. **`Isoletta\Isoletta.exe` dosyasını aç.** Uygulamanın ücretli yayıncı sertifikası olmadığı için SmartScreen durdurabilir: *Ek bilgi*, ardından *Yine de çalıştır*. İlk açılışta üç kısa adım paneli ve Ada'yı gösterir.
-
-- **Güncelleme:** Tepsi simgesinden Isoletta'dan çık, eski `Isoletta` klasörünü sil ve yeni ZIP'i aynı yere çıkar. Notun ve ayarların başka bir klasörde durur, silinmez.
-- **Kaldırma:** Ayarlardan *Windows ile başlat* seçeneğini kapat, Isoletta'dan çık ve klasörü sil. Notunu ve ayarlarını da silmek istersen `%LOCALAPPDATA%\Isoletta` klasörünü sil.
 
 ## Açma ve kapama
 
@@ -163,7 +164,7 @@ Fluent UI System Icons ve NAudio bildirimleri [NOTICE.txt](NOTICE.txt) dosyasın
 Derleme adımları ve katkı kuralları [CONTRIBUTING.md](../CONTRIBUTING.md) dosyasındadır. Windows'ta .NET 10 SDK gerekir.
 
 ```powershell
-./windows/package.ps1                      # dist/Isoletta derle, --check çalıştır, ZIP oluştur
+./windows/package.ps1                      # dist/Isoletta derle, --check çalıştır, ZIP ve Inno Setup 6 kuruluysa kurulum dosyası oluştur
 .\dist\Isoletta\Isoletta.exe --check             # düzen, giriş, hesap makinesi ve durum kontrolleri -> checks.log
 .\dist\Isoletta\Isoletta.exe --preview --lang en # İngilizce önizleme PNG'leri (Türkçe için --lang en kaldır)
 .\dist\Isoletta\Isoletta.exe --check --usage     # kurulu AI araçlarından canlı limit okumasını ekle

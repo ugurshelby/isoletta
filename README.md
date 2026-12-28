@@ -5,7 +5,7 @@
   For Windows and macOS. Free, open source, no account.
 </p>
 <p align="center">
-  <a href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Windows-x64.zip"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-Setup.exe"><b>Download for Windows</b></a> ·
   <a href="https://github.com/ugurshelby/isoletta/releases/latest/download/Isoletta-macOS.dmg"><b>Download for macOS</b></a> ·
   <a href="https://ugurshelby.github.io/isoletta/">Website</a> ·
   <a href="README.tr.md">Türkçe</a>
@@ -57,7 +57,7 @@ What your device offers can differ by hardware and permissions. The [Windows gui
 
 ## Install
 
-**Windows 10 2004 or later, x64.** Extract the whole ZIP to a folder that can stay, such as `%LOCALAPPDATA%\Programs`, and open `Isoletta\Isoletta.exe`. .NET is included. [Update, check and remove](windows/README.md#install-update-and-remove)
+**Windows 10 2004 or later, x64.** Open `Isoletta-Setup.exe` and choose *Install*. It needs no administrator password, and .NET is included. The release page also has a ZIP. [Update, check and remove](windows/README.md#install-update-and-remove)
 
 **macOS 13 or later, Apple silicon and Intel.** Open the DMG, drag Isoletta to Applications and start it from there.
 
