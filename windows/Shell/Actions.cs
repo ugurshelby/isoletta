@@ -39,10 +39,12 @@ internal sealed partial class Sidebar
         {
             await Task.Run(Hardware.ResetBrightness);
             lastBrightnessPoll = 0;
+            ResetMonitors();
+            await OpenBrightness();
         }
         await Poll(true);
-        if ((sound ? device.Sound : device.Brightness) < 0)
-            Message(sound ? Tr("Ses çıkışı bulunamadı","No audio output found") : Hardware.DisplayError);
+        if ((sound ? device.Sound : BarBrightness) < 0)
+            Message(sound ? Tr("Ses çıkışı bulunamadı","No audio output found") : Tr("Parlaklık kullanılamıyor","Brightness unavailable"));
     }
 
     ContextMenu Levels(bool sound)
@@ -71,7 +73,7 @@ internal sealed partial class Sidebar
                 if (Focusing) return;
                 focusMinutes = minutes;focusSeconds=0;SavePreferences();
                 focusTotal = FocusDuration;
-                deadline = DateTimeOffset.Now.AddMinutes(minutes);
+                deadline = FocusNow + FocusDuration;
                 UpdateLabels();
                 Message(Tr($"{minutes} dakikalık odak başladı",$"{minutes}-minute focus started"));
             }
@@ -172,34 +174,79 @@ internal sealed partial class Sidebar
         return app.Name;
     }
 
-    async void UseOutput(string id)
+    Button? mixerMic;
+    void UpdateMixerMic()
     {
-        bool changed=await Task.Run(()=>Hardware.UseOutput(id));
-        if(!changed)Message(Tr("Windows ses çıkışını değiştirmedi","Windows did not change the audio output"));
+        if(mixerMic==null)return;
+        bool muted=device.MicrophoneMuted==true;
+        string name=device.MicrophoneMuted==null?Tr("Mikrofon bulunamadı","No microphone found"):
+            muted?Tr("Mikrofonu aç","Unmute microphone"):Tr("Mikrofonu kapat","Mute microphone");
+        if(Equals(mixerMic.ToolTip,name))return;
+        mixerMic.Content=Icon(muted?"micoff":"mic",19,muted?Coral:device.MicrophoneMuted==null?Muted:White);
+        Describe(mixerMic,name);
+    }
+
+    async void UseEndpoint(bool input,string id)
+    {
+        if(preview || writingMicrophone)return;
+        bool changed, warning=false;
+        if(input)
+        {
+            writingMicrophone=true;
+            try
+            {
+                var (selected,state)=await Task.Run(()=>{
+                    lock(Hardware.AudioLock)
+                    {
+                        bool protect=Microphones.Holding;
+                        bool result=Hardware.UseInput(id);
+                        // Drivers can reopen a known input while its default role changes.
+                        return (result,protect?Microphones.Set(true):Microphones.Read());
+                    }
+                });
+                changed=selected;
+                device.MicrophoneMuted=state.Muted;
+                warning=state.Left>0 || Microphones.Holding && state.Muted==false;
+            }
+            finally {writingMicrophone=false;}
+        }
+        else changed=await Task.Run(()=>Hardware.UseOutput(id));
         if(page==Page.Mixer)ShowPage(Page.Mixer,false);
+        if(warning)MicrophoneWarning(false);
+        else if(!changed)Message(input?Tr("Mikrofon değiştirilemedi","Could not change microphone"):Tr("Ses çıkışı değiştirilemedi","Could not change audio output"));
         await Poll(true);
     }
 
     async void MixerPage()
     {
         Heading(Tr("Uygulama sesleri","App volume"));
-        var output=Surface(284,44);
-        output.At(Label(Tr("Ses çıkışı","Audio output"),12,Muted),0,3);
-        var speaker=output.At(Label(preview?Tr("Hoparlör","Speakers"):"…",14,White,true),0,20);
-        speaker.Width=262;
-        output.At(Icon("down",12,Muted),270,16);
-        Button choose=null!;
-        choose=panel.At(ActionButton(Tr("Ses çıkışını seç","Choose audio output"),output,312,50,()=>ShowMenu(choose),Tile),24,128);
         var owner = panel;
-        var list=ListArea(184,251);
-        panel.At(ActionButton(Tr("Yenile","Refresh"),Label(Tr("Listeyi yenile","Refresh list"),14,White,true),312,42,()=>ShowPage(Page.Mixer,false),Tile),24,447);
-        if(!preview)
+        async Task Picker(bool input)
         {
-            var outputs=await Task.Run(Hardware.Outputs);
-            if(page!=Page.Mixer || panel!=owner)return;
-            speaker.Text=outputs.FirstOrDefault(o=>o.Current).Name??Tr("Ses çıkışı bulunamadı","No audio output found");
-            choose.ContextMenu=Menu([..outputs.Select(o=>((o.Current?"✓  ":"")+o.Name,(Action?)(()=>UseOutput(o.Id))))]);
+            int width=input?254:312;
+            var row=Surface(width-28,44);
+            row.At(Label(input?Tr("Mikrofon","Microphone"):Tr("Ses çıkışı","Audio output"),12,Muted),0,3);
+            var current=row.At(Label("…",14,White,true),0,20);
+            current.Width=width-50;
+            row.At(Icon("down",12,Muted),width-42,16);
+            string title=input?Tr("Mikrofon seç","Choose microphone"):Tr("Ses çıkışını seç","Choose audio output");
+            Button choose=null!;
+            choose=panel.At(ActionButton(title,row,width,50,()=>ShowMenu(choose),Tile),24,input?184:128);
+            if(preview){current.Text=input?Tr("USB mikrofon","USB microphone"):Tr("Hoparlör","Speakers");return;}
+            var endpoints=await Task.Run(()=>input?Hardware.Inputs():Hardware.Outputs());
+            if(panel!=owner)return;
+            current.Text=endpoints.FirstOrDefault(o=>o.Current).Name??(input?Tr("Mikrofon seç","Choose microphone"):Tr("Ses çıkışı bulunamadı","No audio output found"));
+            Describe(choose,title+" · "+current.Text);
+            choose.IsEnabled=endpoints.Count>0;
+            choose.ContextMenu=Menu([..endpoints.Select(o=>((o.Current?"✓  ":"")+o.Name,(Action?)(()=>UseEndpoint(input,o.Id))))]);
         }
+        var pickers=Task.WhenAll(Picker(false),Picker(true));
+        mixerMic=panel.At(Round("","mic",()=>{if(!preview)ToggleMicrophone();},46),290,186);
+        _=PollMicrophone(true);
+        var list=ListArea(244,184);
+        panel.At(ActionButton(Tr("Yenile","Refresh"),Label(Tr("Listeyi yenile","Refresh list"),14,White,true),312,42,()=>ShowPage(Page.Mixer,false),Tile),24,447);
+        await pickers;
+        if(panel!=owner)return;
         Hardware.StreamInfo[] sample=[new(1,"chrome",72,false,true),new(2,"TextInputHost",38,true,false),new(3,"msrdc",54,false,false)];
         var streams=preview?sample.Select(a=>(a,AppName(a))).ToArray():
             await Task.Run(()=>Hardware.Mixer().Select(a=>(a,AppName(a))).ToArray());
@@ -207,7 +254,7 @@ internal sealed partial class Sidebar
         if (streams.Length == 0) list.Children.Add(Label(Tr("Ses oturumu yok. Bir video açıp yenile.","No audio sessions. Start playback and refresh."),14,Muted));
         foreach (var (app,title) in streams)
         {
-            var row=Surface(300,84);
+            var row=Surface(300,90);
             var name=row.At(Label(title,14,White,true),2,2);
             name.Width=188;name.ToolTip=app.Name+" · "+title;
             var value=row.At(Label(Percent(app.Level),13,White,true),193,3);

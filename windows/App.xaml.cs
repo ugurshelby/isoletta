@@ -55,10 +55,10 @@ public partial class App : Application
             }
         }
         EventManager.RegisterClassHandler(typeof(ToolTip),ToolTip.OpenedEvent,new RoutedEventHandler((sender,_)=>{
-            if(sender is ToolTip tip)Fx.Popup(tip,tip.PlacementTarget,125);
+            if(sender is ToolTip tip){Sidebar.CoverPopup(tip);Fx.Popup(tip,tip.PlacementTarget,125);}
         }));
         EventManager.RegisterClassHandler(typeof(ContextMenu),ContextMenu.OpenedEvent,new RoutedEventHandler((sender,_)=>{
-            if(sender is ContextMenu menu)Fx.Popup(menu,menu.PlacementTarget,160);
+            if(sender is ContextMenu menu){Sidebar.CoverPopup(menu);Fx.Popup(menu,menu.PlacementTarget,160);}
         }));
         var panel = new Sidebar(preview);
         if (preview)
@@ -85,7 +85,7 @@ public partial class App : Application
     }
 }
 
-enum Page { Home, Rail, Handle, Volume, Light, Notes, Focus, Settings, Mixer, Power, WifiList, BluetoothList, IslandSettings, Calculator, Usage, Welcome }
+enum Page { Home, Rail, Handle, Volume, Light, Notes, Focus, Settings, Mixer, Power, WifiList, BluetoothList, IslandSettings, Calculator, Usage, Welcome, Controls }
 
 internal sealed partial class Sidebar : Window
 {
@@ -134,7 +134,9 @@ internal sealed partial class Sidebar : Window
     string? startupHotKeyError;
     string note = "";
     string? noteSaved; // what this copy last read from or wrote to the file
-    DateTimeOffset? deadline;
+    TimeSpan? deadline;
+    static TimeSpan FocusNow => TimeSpan.FromMilliseconds(Environment.TickCount64);
+    Page collapsedPage = Page.Rail;
     int focusMinutes = 25,focusSeconds;
     TimeSpan FocusDuration=>TimeSpan.FromSeconds(60*focusMinutes+focusSeconds);
     static string FocusStamp(TimeSpan t)
@@ -201,7 +203,6 @@ internal sealed partial class Sidebar : Window
         device.LinksChanged=()=>Urge(()=>linksAt=0);
         global::Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged+=NetworkMoved;
         mediaDelay.Tick+=(_,_)=>{mediaDelay.Stop();_=PollMedia();};
-        PositionPanel();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplayChanged;
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
         Microsoft.Win32.SystemEvents.PowerModeChanged += PowerChanged;
@@ -209,6 +210,8 @@ internal sealed partial class Sidebar : Window
         SourceInitialized += (_, _) => {
             Startup.HideFromAltTab(this);
             windowHandle = new WindowInteropHelper(this).Handle;
+            ApplyPrivacy();
+            PositionPanel();
             HwndSource.FromHwnd(windowHandle)?.AddHook(ShellMessage);
             tray = new TrayIcon(windowHandle, this);
             startupHotKeyError = ApplyHotKeys();
@@ -232,6 +235,12 @@ internal sealed partial class Sidebar : Window
             SaveNote();
         };
         Closing += (_,e) => {
+            if (projectionBusy && !sessionEnding)
+            {
+                e.Cancel = closeAfterProjection = true;
+                trial?.Decide(false);
+                return;
+            }
             if (sessionEnding || forceClose || SaveNote()) return;
             // Every attempt ends here until the note is saved or the user gives it up with the button.
             e.Cancel = quitting = true;
@@ -244,7 +253,7 @@ internal sealed partial class Sidebar : Window
             Message(Tr("Not kaydedilemedi. Metni kopyala.","Could not save note. Copy your text."));
         };
         Deactivated += (_,_) => {
-            if (autoHide && !device.RadioBusy && !IsDiscovering && !ModalBusy && page is not (Page.Handle or Page.Rail or Page.Notes or Page.Calculator or Page.Welcome)) ShowPage(Page.Rail);
+            if (autoHide && !device.RadioBusy && !IsDiscovering && !ModalBusy && page is not (Page.Handle or Page.Rail or Page.Notes or Page.Calculator or Page.Welcome)) ShowPage(collapsedPage);
         };
         PreviewKeyDown += (_,e) => {
             if (page==Page.Calculator && HandleCalcKey(e)) return;
@@ -256,7 +265,7 @@ internal sealed partial class Sidebar : Window
             e.Handled=true;BackOne(true);
         };
         noteDelay.Tick += (_,_) => SaveNote();
-        ShowPage(firstStart ? Page.Welcome : Page.Home, false);
+        ShowPage(firstStart ? Page.Welcome : collapsedPage == Page.Handle ? Page.Handle : Page.Home, false);
         tick.Tick += (_,_) => Tick();
         Loaded += (_,_) => {
             tick.Start(); Tick(); EnableProximity(); FindAiTools();
@@ -269,6 +278,7 @@ internal sealed partial class Sidebar : Window
         var tokens = config.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var flags = new HashSet<string>(tokens, StringComparer.Ordinal);
         right = flags.Contains("right");
+        collapsedPage = flags.Contains("handle") ? Page.Handle : Page.Rail;
         var duration = tokens.FirstOrDefault(t => t.StartsWith("timer=", StringComparison.Ordinal));
         if (duration != null && int.TryParse(duration[6..], out int seconds) && seconds is > 0 and < 86400)
             (focusMinutes, focusSeconds) = (seconds / 60, seconds % 60);
@@ -278,9 +288,13 @@ internal sealed partial class Sidebar : Window
         islandEnabled = !flags.Contains("no-island");
         notifications = !flags.Contains("no-alerts");
         showText = flags.Contains("show-text");
+        privateMode = flags.Contains("private");
+        clearWindows = flags.Contains("clear-windows");
         hideInFullscreen = !flags.Contains("over-games");
+        yieldToWindows = !flags.Contains("over-windows");
         usageAlerts = flags.Contains("usage-alerts");
         hotkeysEnabled = !flags.Contains("no-hotkeys");
+        Screens.Choice = tokens.FirstOrDefault(t => t.StartsWith("screen=", StringComparison.Ordinal))?[7..] ?? "";
         Locale.Choice = tokens.FirstOrDefault(t => t.StartsWith("lang=", StringComparison.Ordinal))?[5..] ?? "auto";
     }
 
@@ -327,7 +341,15 @@ internal sealed partial class Sidebar : Window
     void TogglePanelFromHotKey()
     {
         if (fullscreenHidden || !IsVisible || page is Page.Handle or Page.Rail) OpenPanel();
-        else ShowPage(Page.Rail);
+        else ShowPage(collapsedPage);
+    }
+
+    void ChooseEdge(Page target, bool animate = true)
+    {
+        ShowPage(target, animate);
+        if (page != target || collapsedPage == target) return;
+        collapsedPage = target;
+        SavePreferences();
     }
 
     void ToggleIslandFromHotKey()
@@ -370,9 +392,8 @@ internal sealed partial class Sidebar : Window
         // A slow display driver can hold the brightness lock, so the interface does not wait for it.
         Task.Run(Hardware.ResetBrightness).ContinueWith(_ => Dispatcher.BeginInvoke(() => {
             lastBrightnessPoll = 0;
-            // The built-in display may be gone, so its last level no longer counts.
-            if (!writingLight) device.Brightness = -1;
             PositionPanel();
+            ResetMonitors();
             if (IsLoaded) _ = Poll(true);
         }), TaskScheduler.Default);
     }
@@ -388,6 +409,7 @@ internal sealed partial class Sidebar : Window
         if (e.Mode != Microsoft.Win32.PowerModes.Resume) return;
         Task.Run(Hardware.ResetBrightness).ContinueWith(_ => Dispatcher.BeginInvoke(() => {
             lastBrightnessPoll = 0;
+            ResetMonitors();
             island?.RestartWatchers();
             _ = Poll(true);
             _ = PollMedia();
@@ -397,49 +419,87 @@ internal sealed partial class Sidebar : Window
 
     void PositionPanel()
     {
-        var area = SystemParameters.WorkArea;
-        var scale = Math.Min(1, Math.Min(area.Height / H, area.Width / W));
-        Width = W * scale;
-        Height = H * scale;
-        Left = right ? area.Right - Width : area.Left;
-        Top = area.Top + (area.Height - Height) / 2;
+        if (windowHandle != 0 && !closing && Screens.Update() is { } screen) Screens.Place(windowHandle, Screens.Panel(screen, right, W, H));
         island?.Reposition();
+    }
+
+    protected override void OnDpiChanged(DpiScale before, DpiScale after)
+    {
+        base.OnDpiChanged(before, after);
+        if (!preview) Dispatcher.BeginInvoke(PositionPanel);
     }
 
     void Tick()
     {
-        if (deadline is { } end && end <= DateTimeOffset.Now)
+        if (deadline is { } end && end <= FocusNow)
         {
             deadline = null;
             focusTotal = TimeSpan.Zero;
-            System.Media.SystemSounds.Asterisk.Play();
-            if (page==Page.Focus) ShowPage(Page.Focus,false);
+            if (!preview) System.Media.SystemSounds.Asterisk.Play();
             if (island==null) Message(Tr("Odak süresi tamamlandı","Focus session complete"));
             else island.Notify(new("timer",Tr("Odak tamamlandı","Focus complete"),Tr("Kısa bir mola ver","Take a short break"),"done",Mint,Page.Focus,Priority:4),6000);
+            if (page==Page.Focus) ShowPage(Page.Focus,false);
         }
         CheckAwake();
         bool fullScreen = !preview && hideInFullscreen && IslandWindow.FullScreen();
-        bool hideSidebar = fullScreen && !IsActive;
+        bool hideSidebar = fullScreen && !IsActive && !projectionBusy;
         if (hideSidebar != fullscreenHidden)
         {
             fullscreenHidden = hideSidebar;
             if (fullscreenHidden) Hide();
-            else if (!preview) Show();
+            else
+            {
+                ShowActivated = false;
+                if (!preview) Show();
+            }
         }
         UpdateLabels();
         island?.Pulse(fullScreen);
-        bool shown = island is { IsHidden: false }, returned = shown && !islandShown;
+        bool shown = IslandActive, returned = shown && !islandShown;
+        if (microphoneWarningPending && (!fullscreenHidden || shown))
+        {
+            microphoneWarningPending = false;
+            if (device.MicrophoneMuted == false) MicrophoneWarning(false);
+        }
         islandShown = shown;
         if (shown) { _ = Poll(returned); return; }
+        if (Microphones.Holding) _ = PollMicrophone(false);
         if (fullscreenHidden || IsDiscovering) return;
         if (page == Page.Power) { device.Battery = Hardware.Battery(); UpdateLabels(); }
-        if (page is Page.Handle or Page.Notes or Page.Settings or Page.Focus or Page.Mixer or Page.Power or Page.Usage or Page.Welcome) return;
+        if (page is Page.Handle or Page.Notes or Page.Settings or Page.Focus or Page.Mixer or Page.Power or Page.Usage or Page.Welcome or Page.Controls) return;
         _ = Poll(false);
     }
 
     // Windows reports most changes itself. The times below only catch a report that never came.
     long soundAt, microphoneAt, linksAt, mediaAt;
-    bool islandShown;
+    bool islandShown, readingMicrophone, microphoneWarningPending, linksFailed;
+    bool IslandActive => island is { IsHidden: false };
+    int LinkInterval => linksFailed ? 5_000 : 30_000;
+    int BrightnessInterval => island is { IsHidden: false, BrightnessWatched: true } ? 60_000 : 10_000;
+
+    bool MicrophoneDue(long now, bool fresh, bool holding) =>
+        (IslandActive || holding || page == Page.Mixer) && !writingMicrophone && !readingMicrophone && (fresh || microphoneAt == 0 || now - microphoneAt >= 10_000);
+
+    async Task PollMicrophone(bool fresh)
+    {
+        long now = Environment.TickCount64;
+        if (preview || !MicrophoneDue(now, fresh, Microphones.Holding)) return;
+        readingMicrophone = true;
+        microphoneAt = now;
+        try
+        {
+            var microphones = await Task.Run(Microphones.Read);
+            if (writingMicrophone || closing) return;
+            device.MicrophoneMuted = microphones.Muted;
+            UpdateLabels();
+            if (microphones.Left > 0)
+            {
+                if (fullscreenHidden && !IslandActive) microphoneWarningPending = true;
+                else MicrophoneWarning(false);
+            }
+        }
+        finally { readingMicrophone = false; }
+    }
 
     void Urge(Action mark) => Dispatcher.BeginInvoke(() => { mark(); if (!closing) _ = Poll(false); });
     void NetworkMoved(object? sender) => Urge(() => { linksAt = 0; island?.NetworkMoved(); });
@@ -448,17 +508,17 @@ internal sealed partial class Sidebar : Window
     async Task Poll(bool fresh)
     {
         if (preview) return;
-        bool islandActive = island != null && !island.IsHidden;
         long now = Environment.TickCount64;
         bool Due(long last, int every) => fresh || last == 0 || now - last >= every;
-        if ((page == Page.Home || islandActive) && Due(mediaAt, device.Playing || device.MediaPending ? 900 : 5000)) _ = PollMedia();
+        if ((page == Page.Home || IslandActive) && Due(mediaAt, device.Playing || device.MediaPending ? 900 : 5000)) _ = PollMedia();
         if (busy) { refreshAgain |= fresh; return; }
         busy = true;
         try
         {
-            int sv = soundVersion, lv = lightVersion;
-            if (islandActive || NeedsHomeData) device.Battery = Hardware.Battery();
-            if (!writingSound && (islandActive || page is Page.Home or Page.Volume) && Due(soundAt, Hardware.SoundWatched ? 10_000 : 900))
+            int sv = soundVersion;
+            if (IslandActive || NeedsHomeData) device.Battery = Hardware.Battery();
+            bool railRefresh = page == Page.Rail && (fresh || soundAt == 0 || !Hardware.SoundWatched);
+            if (!writingSound && (IslandActive || railRefresh || page is Page.Home or Page.Volume) && Due(soundAt, Hardware.SoundWatched ? 10_000 : 900))
             {
                 soundAt = now;
                 var audio = await Task.Run(() => Hardware.Sound());
@@ -467,26 +527,16 @@ internal sealed partial class Sidebar : Window
             }
             bool dueBrightness = device.Brightness < 0
                 ? Due(lastBrightnessPoll, 10_000)
-                : now - lastBrightnessPoll >= (islandActive && island!.BrightnessWatched ? 60_000 : 10_000);
-            if (dueBrightness && (islandActive || page is Page.Home or Page.Light) && !LightMoving)
+                : now - lastBrightnessPoll >= BrightnessInterval;
+            if (dueBrightness && (IslandActive || page is Page.Home or Page.Light) && !LightMoving)
             {
-                lastBrightnessPoll = now;
-                int read = await Task.Run(() => Hardware.Brightness());
-                if (lv == lightVersion && !LightMoving && (read >= 0 || device.Brightness < 0)) device.Brightness = read;
-                UpdateLabels();
+                await ReadBuiltIn();
             }
-            if ((islandActive || Microphones.Holding) && !writingMicrophone && Due(microphoneAt, 10_000))
-            {
-                microphoneAt = now;
-                var microphones = await Task.Run(Microphones.Read);
-                if (!writingMicrophone) device.MicrophoneMuted = microphones.Muted;
-                UpdateLabels();
-            }
-            if ((NeedsHomeData || islandActive) && Due(linksAt, 30_000))
+            await PollMicrophone(fresh);
+            if ((NeedsHomeData || IslandActive) && Due(linksAt, LinkInterval))
             {
                 linksAt = now;
-                await device.RefreshConnections(fresh);
-                if (device.WifiLink == Link.None && device.BluetoothLink == Link.None) linksAt = now - 25_000;
+                linksFailed = !await device.RefreshConnections(fresh);
                 UpdateLabels();
             }
         }
@@ -551,7 +601,7 @@ internal sealed partial class Sidebar : Window
         readingSound = true;
         try
         {
-            while (soundMoved && !writingSound && (island is { IsHidden: false } || page is Page.Home or Page.Volume))
+            while (soundMoved && !writingSound && (IslandActive || NeedsHomeData || page == Page.Volume))
             {
                 soundMoved = false;
                 int version = soundVersion;
@@ -572,6 +622,8 @@ internal sealed partial class Sidebar : Window
 
     async void SetBrightness(int level)
     {
+        if (preview) return;
+        if (PanelMonitor is { } monitor) { SetMonitor(monitor.Id,level); return; }
         queuedLight = level;
         device.Brightness = level;
         UpdateLabels();
@@ -697,23 +749,28 @@ internal sealed partial class Sidebar : Window
         if(preview)return;
         try
         {
-            if(hoverEnabled)pointerTimer.Start();else pointerTimer.Stop();
+            SyncProximity();
             Directory.CreateDirectory(Folder);
             string path = Path.Combine(Folder,"preferences.txt");
             // The settings on disk were never read, so keep them next to the new file.
             if (preferencesUnread) { File.Copy(path, path + ".old", true); preferencesUnread = false; }
-            Replace(path,
-                (right ? "right" : "left") + (autoHide ? " auto" : " manual") + (hoverEnabled ? "" : " no-hover") + (Fx.Reduce?" reduce-motion":"") +
-                (islandEnabled ? "" : " no-island") + (notifications ? "" : " no-alerts") +
-                (showText ? " show-text" : "") + (hideInFullscreen ? "" : " over-games")+(usageAlerts ? " usage-alerts" : "")+
-                (hotkeysEnabled ? "" : " no-hotkeys")+" lang="+Locale.Choice+" timer="+(60*focusMinutes+focusSeconds));
+            Replace(path, PreferenceText());
         }
         catch (Exception) { Message(Tr("Tercihler kaydedilemedi","Could not save preferences")); }
     }
 
+    string PreferenceText() =>
+                (right ? "right" : "left") + (autoHide ? " auto" : " manual") + (hoverEnabled ? "" : " no-hover") + (Fx.Reduce?" reduce-motion":"") +
+                (collapsedPage == Page.Handle ? " handle" : "") +
+                (islandEnabled ? "" : " no-island") + (notifications ? "" : " no-alerts") +
+                (privateMode ? " private" : "") + (clearWindows ? " clear-windows" : "") +
+                (showText ? " show-text" : "") + (hideInFullscreen ? "" : " over-games")+(yieldToWindows ? "" : " over-windows")+(usageAlerts ? " usage-alerts" : "")+
+                (hotkeysEnabled ? "" : " no-hotkeys")+" lang="+Locale.Choice+" timer="+(60*focusMinutes+focusSeconds)+
+                (Screens.Choice=="" ? "" : " screen="+Screens.Choice);
+
     async void Message(string caption)
     {
-        if (island != null && !island.IsHidden && page is Page.Handle or Page.Rail)
+        if (island != null && !island.IsHidden && (island.IsExpanded || page is Page.Handle or Page.Rail))
         {
             island.Notify(new("info","Isoletta",caption,"dot",Azure,page==Page.Rail?Page.Home:Page.Handle,Priority:3),2800);
             return;
@@ -755,7 +812,7 @@ internal sealed partial class Sidebar : Window
 
     void ShowPage(Page target, bool animate = true, bool fromHover=false)
     {
-        if (!fromHover || target!=Page.Home)temporaryPage=null;
+        if (!fromHover || target!=Page.Home)EndTemporary();
         if (target is Page.Handle or Page.Rail)handleDwell.Block();
         hasCursor = false;
         if (page==Page.Calculator)LeaveCalculator();
@@ -801,11 +858,13 @@ internal sealed partial class Sidebar : Window
         pages.Children.Remove(panel);
         if (toast != null) stage.Children.Remove(toast);
         panel = Surface(w,h);
-        panel.ContextMenu = Menu((Tr("Ana panel","Home panel"),()=>ShowPage(Page.Home)),(Tr("Panel ayarları","Panel settings"),()=>ShowPage(Page.Settings)),(Tr("Kenara gizle","Hide to edge"),()=>ShowPage(Page.Handle)));
+        panel.ContextMenu = Menu((Tr("Ana panel","Home panel"),()=>ShowPage(Page.Home)),(Tr("Panel ayarları","Panel settings"),()=>ShowPage(Page.Settings)),(Tr("Kenara gizle","Hide to edge"),()=>ChooseEdge(Page.Handle)));
         pages.At(panel,right ? W-w : 0,(H-h)/2);
         volume = light = null;
+        mixerMic = null;
+        monitorRows.Clear();
         time = date = remaining = focusState = wifiState = btState = title = artist = battery = saveState = null;
-        wifiDot = btDot = play = previous = next = musicFolder = mediaInfo = null;
+        wifiDot = btDot = play = previous = next = musicFolder = mediaInfo = railSound = null;
         cover = cell = null;
         powerLevel = powerDetail = null;
         noteBox = null; noteFrame = null; noteRecovery = null;
@@ -820,6 +879,7 @@ internal sealed partial class Sidebar : Window
             case Page.Settings: Settings(); break;
             case Page.IslandSettings: IslandOptions(); break;
             case Page.Mixer: MixerPage(); break;
+            case Page.Controls: ControlsPage(); break;
             case Page.Power: PowerPage(); break;
             case Page.Notes: Notes(); break;
             case Page.Focus: FocusPage(); break;
@@ -829,6 +889,7 @@ internal sealed partial class Sidebar : Window
         UpdateLabels();
         if(animate)AnimatePage(prev,oldWidth,oldHeight,w,h);
         if (keyboard && target is not (Page.Notes or Page.Calculator)) panel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        if (target is Page.Home or Page.Light) _ = OpenBrightness();
         if (IsLoaded && prev != target && target is Page.Home or Page.Light or Page.Volume or Page.Rail) _ = Poll(true);
 
     }

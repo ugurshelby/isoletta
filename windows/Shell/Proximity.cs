@@ -12,12 +12,16 @@ internal sealed class Dwell
     bool blocked;
     public bool Pending => entered != null;
     public void Block(){entered=null;blocked=true;}
-    public bool Ready(bool near,bool eligible,long now)
+    public void Reset(){entered=null;blocked=false;}
+    // A pressed button blocks until the cursor leaves. Something else in the way only restarts the wait.
+    public bool Ready(bool near,bool free,long now,int wait=180,bool clear=true)
     {
-        if (!near){entered=null;blocked=false;return false;}
-        if (blocked || !eligible){entered=null;return false;}
+        if (!near){Reset();return false;}
+        if (!free)Block();
+        if (blocked)return false;
+        if (!clear){entered=null;return false;}
         entered??=now;
-        if (now-entered<180)return false;
+        if (now-entered<wait)return false;
         Block();
         return true;
     }
@@ -43,9 +47,28 @@ internal sealed partial class Sidebar
     void EnableProximity()
     {
         pointerTimer.Tick+=(_,_)=>CheckProximity();
-        PreviewMouseDown+=(_,_)=>temporaryPage=null;
-        PreviewKeyDown+=(_,_)=>temporaryPage=null;
-        if(hoverEnabled)pointerTimer.Start();
+        PreviewMouseDown+=(_,_)=>EndTemporary();
+        PreviewKeyDown+=(_,_)=>EndTemporary();
+        IsVisibleChanged+=(_,_)=>SyncProximity();
+        SyncProximity();
+    }
+
+    void EndTemporary()
+    {
+        temporaryPage=null;
+        leftPanel=null;
+    }
+
+    void SyncProximity()
+    {
+        bool watch=hoverEnabled && !closing && (IsVisible || island is { IsVisible:true });
+        if(pointerTimer.IsEnabled==watch)return;
+        hasCursor=false;
+        leftPanel=null;
+        handleDwell.Reset();
+        island?.ResetProximity();
+        pointerTimer.Interval=Watching;
+        pointerTimer.IsEnabled=watch;
     }
 
     void CheckProximity()
@@ -95,7 +118,13 @@ internal sealed partial class Sidebar
     sealed partial class IslandWindow
     {
         readonly Dwell compactDwell=new();
-        internal bool HoverPending => compactDwell.Pending;
+        internal void ResetProximity()
+        {
+            compactDwell.Reset();
+            held=null;
+            revealed=false;
+        }
+        internal bool HoverPending => compactDwell.Pending || held!=null || revealed;
         public void Approach(Point point,bool free,long now)
         {
             if(!IsVisible || hidden || disposed || PresentationSource.FromVisual(root) == null)return;
@@ -111,17 +140,18 @@ internal sealed partial class Sidebar
 
         void ApproachIsland(Point p,bool free,long now)
         {
+            if(ApproachLine(p,free,now))return;
             Rect hot=capsule.Rect;
             hot.Inflate(7,8);
             bool near=hot.Contains(p);
             if(expanded)
             {
-                if(near || !free || IsKeyboardFocusWithin || root.ContextMenu?.IsOpen==true) collapse.Stop();
+                if(near || !free || IsKeyboardFocusWithin || MenuOpen) collapse.Stop();
                 else if(!collapse.IsEnabled) collapse.Start();
                 return;
             }
             bool control=near && !host.preview && root.InputHitTest(p) is System.Windows.DependencyObject element && IsCommand(element);
-            if(compactDwell.Ready(near,free && !control && notice==null && root.ContextMenu?.IsOpen!=true,now))
+            if(compactDwell.Ready(near,free,now,clear:!control && notice==null && !MenuOpen))
                 Expand("");
         }
     }

@@ -20,7 +20,7 @@ internal sealed partial class Sidebar
         string track="",network="";
         int silentCount,alertIndex;
         readonly List<Notice> history=[];
-        bool previousFocus;
+        bool previousFocus,networkWireless;
         // When focus was on. A notification that arrived in fullscreen is read later and belongs to its own time.
         DateTimeOffset focusFrom;
         readonly List<(DateTimeOffset From,DateTimeOffset To)> focusTimes=[];
@@ -49,12 +49,14 @@ internal sealed partial class Sidebar
                         D.Silent?Coral:Mint,Page.Volume,D.Silent?0:D.Sound,3),1550);
                 oldSound=D.Sound;oldMute=D.Silent;
             }
-            if(D.Brightness>=0)
+            int brightness=host.BarBrightness;
+            if(brightness>=0)
             {
-                if(oldLight!=null && oldLight!=D.Brightness)
-                    Notify(new("light",Tr("Parlaklık","Brightness"),"",Sun,Amber,Page.Light,D.Brightness,3),1550);
-                oldLight=D.Brightness;
+                if(oldLight!=null && oldLight!=brightness)
+                    Notify(new("light",Tr("Parlaklık","Brightness"),"",Sun,Amber,Page.Light,brightness,3),1550);
+                oldLight=brightness;
             }
+            else oldLight=null;
             if(D.MicrophoneMuted is bool muted)
             {
                 if(lastMicrophone!=null && lastMicrophone!=muted)
@@ -95,22 +97,23 @@ internal sealed partial class Sidebar
             else if (!D.HasMedia && hadMedia && playing)
                 Notify(new("media",Tr("Oynatma sona erdi","Playback ended"),track.Split('\n')[0],"\uE8D6","#FFC5D7",Page.Home));
             track=current;playing=D.Playing;hadMedia=D.HasMedia;
-            if(host.Focusing!=previousFocus)
+            bool running=host.deadline!=null;
+            if(running!=previousFocus)
             {
-                if(host.Focusing)focusFrom=DateTimeOffset.Now;
+                if(running)focusFrom=DateTimeOffset.Now;
                 else
                 {
                     focusTimes.Add((focusFrom,DateTimeOffset.Now));
                     if(focusTimes.Count>8)focusTimes.RemoveAt(0);
                 }
             }
-            if(!host.Focusing && silentCount>0 && !hidden)
+            if(!host.Focusing && silentCount>0 && !hidden && feedback==null && pending?.Kind!="timer")
             {
                 var total=silentCount;
                 silentCount=0;
                 Notify(new("summary",Tr("Odak özeti","Focus summary"),Tr($"{total} bildirim sessizce alındı",$"{total} notifications held quietly"),"bell",Amber,Page.Focus,Priority:2),4400);
             }
-            previousFocus=host.Focusing;
+            previousFocus=running;
             Draw();
         }
 
@@ -130,6 +133,7 @@ internal sealed partial class Sidebar
                 }
             }
             if (hidden) return;
+            Look();
             if(++pulses%2==1)
             {
                 long now=Environment.TickCount64;
@@ -159,18 +163,25 @@ internal sealed partial class Sidebar
             networkBusy=true;
             try
             {
-                string ssid=await Task.Run(()=>{
+                var (name,wireless)=await Task.Run(()=>{
                     var p=Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile();
-                    if(p==null)return "";
-                    return p.IsWlanConnectionProfile?p.WlanConnectionProfileDetails.GetConnectedSsid():p.ProfileName;
+                    if(p==null)return ("",false);
+                    return (p.IsWlanConnectionProfile?p.WlanConnectionProfileDetails.GetConnectedSsid():p.ProfileName,p.IsWlanConnectionProfile);
                 });
-                if (network!=ssid && pulses>1 && !disposed)
-                    Notify(new("wifi",ssid==""?Tr("Ağ bağlantısı kesildi","Network disconnected"):Tr("Ağ değişti","Network changed"),ssid==""?network:ssid,
-                        ssid==""?"offline":Wifi,Azure,Page.WifiList));
-                network=ssid;
+                NetworkChanged(name,wireless);
             }
             catch(Exception){ }
             finally {networkBusy=false;}
+        }
+
+        void NetworkChanged(string name,bool wireless)
+        {
+            bool lost=name=="";
+            if(network!=name && pulses>1 && !disposed)
+                Notify(new("wifi",lost?Tr("Ağ bağlantısı kesildi","Network disconnected"):Tr("Ağ değişti","Network changed"),lost?network:name,
+                    lost?"offline":Wifi,Azure,(lost?networkWireless:wireless)?Page.WifiList:Page.Home));
+            network=name;
+            networkWireless=wireless;
         }
 
         public static NoticeAccess NotificationAccess()
@@ -235,7 +246,7 @@ internal sealed partial class Sidebar
                         var lines=n.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric)?.GetTextElements();
                         if(lines!=null) caption=string.Join(" · ",lines.Take(2).Select(x=>x.Text.Replace('\n',' ')));
                     }
-                    var alert=new Notice("notice",app,caption.Length>360?caption[..360]:caption,"bell",White,Page.IslandSettings,Priority:2);
+                    var alert=new Notice("notice",app,caption.Length>360?caption[..360]:caption,"bell",White,Page.IslandSettings,Priority:2,NotificationId:n.Id);
                     if(Keep(alert,n.CreationTime))latest=alert;
                 }
                 // After fullscreen many can wait. Show the newest one, the list has the others.
@@ -252,7 +263,7 @@ internal sealed partial class Sidebar
             if (history.Count>8) history.RemoveAt(8);
         }
 
-        bool DuringFocus(DateTimeOffset at)=>host.Focusing && (!previousFocus || at>=focusFrom) || focusTimes.Any(t=>at>=t.From && at<=t.To);
+        bool DuringFocus(DateTimeOffset at)=>host.deadline!=null && (!previousFocus || at>=focusFrom) || focusTimes.Any(t=>at>=t.From && at<=t.To);
 
         // Returns true when the notification may be shown now.
         bool Keep(Notice alert,DateTimeOffset at)
@@ -270,8 +281,16 @@ internal sealed partial class Sidebar
         }
 
         // A dismissed message must not come back from the queue.
-        void Forget(Notice? item)
+        void Forget(Notice? item,Action<uint>? remove=null)
         {
+            if(host.clearWindows && (!host.preview || remove!=null))
+            {
+                remove??=id=>UserNotificationListener.Current.RemoveNotification(id);
+                foreach(var entry in history.Where(n=>item==null || ReferenceEquals(n,item)))
+                    if(entry.NotificationId is uint id)
+                        try { remove(id); }
+                        catch(Exception) { /* Windows may already have dismissed this one. */ }
+            }
             if(item==null){history.Clear();alertIndex=0;silentCount=0;}
             else {history.Remove(item);if(history.Count==0)silentCount=0;}
             if(pending!=null && (item==null?pending.Kind is "notice" or "summary" or "usage" or "timer":ReferenceEquals(pending,item) || pending.Kind=="summary" && history.Count==0))pending=null;
@@ -386,8 +405,6 @@ internal sealed partial class Sidebar
 
         [StructLayout(LayoutKind.Sequential)]
         struct Bounds { public int X,Y,R,B; }
-        [StructLayout(LayoutKind.Sequential)]
-        struct MonitorInfo { public int Size; public Bounds Monitor, Work; public uint Flags; }
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd,out Bounds bounds);
         [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
@@ -395,27 +412,32 @@ internal sealed partial class Sidebar
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hwnd,int index);
         [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd,uint flags);
-        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor,ref MonitorInfo info);
         [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
 
         internal static bool FullScreen()
         {
             var h=GetForegroundWindow();
+            if(h==0 || Screens.Current is not { } screen)return false;
+            bool local=MonitorFromWindow(h,2)==screen.Handle;
+            if(!local)h=FirstWindow(screen.Bounds,screen.Handle,
+                // A small window kept on top does not end the fullscreen below it.
+                (w,r)=>(GetWindowLong(w,-20) & 8)!=0 && !Covers(r,0,screen.Bounds));
             if(h==0 || h==GetShellWindow())return false;
             GetWindowThreadProcessId(h,out uint pid);
             if(pid==Environment.ProcessId)return false;
             var name=new System.Text.StringBuilder(128);
             GetClassName(h,name,128);
             if(name.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")return false;
-            // The panel and Ada stand on the primary screen. Fullscreen on another one covers neither.
-            var info=new MonitorInfo{Size=Marshal.SizeOf<MonitorInfo>()};
-            if(!GetMonitorInfo(MonitorFromWindow(h,2),ref info) || (info.Flags & 1)==0)return false;
-            if(SHQueryUserNotificationState(out int state)==0 && state is 2 or 3 or 4)return true;
+            if(local && SHQueryUserNotificationState(out int state)==0 && state is 2 or 3 or 4)return true;
             if(!GetWindowRect(h,out var area))return false;
             int style=GetWindowLong(h,-16);
+            return Covers(area,style,screen.Bounds);
+        }
+
+        static bool Covers(Bounds area,int style,System.Windows.Int32Rect all)
+        {
             bool borderless=(style & 0x00C00000)!=0x00C00000 || (style & 0x00040000)==0;
-            return borderless && area.X<=info.Monitor.X && area.Y<=info.Monitor.Y &&
-                area.R>=info.Monitor.R && area.B>=info.Monitor.B;
+            return borderless && area.X<=all.X && area.Y<=all.Y && area.R>=all.X+all.Width && area.B>=all.Y+all.Height;
         }
     }
 }

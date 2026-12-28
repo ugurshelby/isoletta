@@ -13,12 +13,12 @@ namespace Isoletta;
 internal sealed partial class Sidebar
 {
     const string Amber="#FFAF45", Mint="#6BE8A4", Coral="#FF777D", Azure="#76C7FF";
-    bool islandEnabled=true, notifications=true, showText, hideInFullscreen=true;
+    bool islandEnabled=true, notifications=true, showText, clearWindows, hideInFullscreen=true;
     IslandWindow? island;
     TimeSpan? paused;
     TimeSpan focusTotal;
     bool Focusing => deadline!=null || paused!=null;
-    TimeSpan FocusLeft => paused ?? (deadline-DateTimeOffset.Now) ?? FocusDuration;
+    TimeSpan FocusLeft => paused ?? (deadline-FocusNow) ?? FocusDuration;
 
     void ToggleFocus()
     {
@@ -26,7 +26,7 @@ internal sealed partial class Sidebar
         {
             SavePreferences();
             focusTotal = FocusDuration;
-            deadline = DateTimeOffset.Now.Add(FocusDuration);
+            deadline = FocusNow + FocusDuration;
         }
         else
         {
@@ -40,7 +40,7 @@ internal sealed partial class Sidebar
 
     void PauseFocus()
     {
-        if (paused is { } left) { deadline=DateTimeOffset.Now+left; paused=null; }
+        if (paused is { } left) { deadline=FocusNow+left; paused=null; }
         else if (deadline!=null) { paused=FocusLeft; deadline=null; }
         if (page==Page.Focus) ShowPage(Page.Focus,false);
         UpdateLabels();
@@ -56,12 +56,13 @@ internal sealed partial class Sidebar
     IslandWindow.NoticeAccess EffectiveNoticeAccess() =>
         preview ? IslandWindow.NoticeAccess.Allowed : IslandWindow.NotificationAccess();
 
-    Button MakeOptionButton(string uid,string label,bool on,Func<Task<string?>> change,double width,string? tipExtra=null)
+    Canvas SwitchFace(string uid,string label,bool on,double width,string? detail=null)
     {
         double inner = width - 36;
         var row=Surface(inner,40);
-        var caption=row.At(Label(label,14,White,true),0,10);
+        var caption=row.At(Label(label,14,White,true),0,detail==null?10:0);
         caption.Width = inner - 52;
+        if(detail!=null)row.At(Label(detail,12,Muted),0,20).Width=caption.Width;
         row.At(Pill(44,26,on?"#2486F9":"#46464D",13),inner-44,7);
         var knob=row.At(Pill(20,20,White),on?inner-23:inner-41,10);
         if(changingOption==uid && Fx.Pointer && !preview)
@@ -70,6 +71,12 @@ internal sealed partial class Sidebar
             knob.RenderTransform=move;
             Fx.To(move,TranslateTransform.XProperty,0,160,start:on?-18:18);
         }
+        return row;
+    }
+
+    Button MakeOptionButton(string uid,string label,bool on,Func<Task<string?>> change,double width,string? tipExtra=null)
+    {
+        var row=SwitchFace(uid,label,on,width);
         string tip = label + " · " + (on ? Tr("Açık","On") : Tr("Kapalı","Off")) + (tipExtra != null ? " · " + tipExtra : "");
         var button = ActionButton(tip,row,width,46,async ()=>{
             var origin=page;
@@ -134,18 +141,21 @@ internal sealed partial class Sidebar
             if (!hideInFullscreen && fullscreenHidden) { fullscreenHidden = false; Show(); }
             island?.Pulse(false);
         });
-        int hintY = 362;
+        OptionRow(352,Tr("Pencerelere yer aç","Make way for windows"),yieldToWindows,()=>{
+            yieldToWindows=!yieldToWindows;
+            island?.Pulse(false);
+        });
+        OptionRow(406,Tr("Windows'tan da temizle","Also clear in Windows"),clearWindows,()=>clearWindows=!clearWindows);
         if (access != IslandWindow.NoticeAccess.Allowed)
         {
             if (access == IslandWindow.NoticeAccess.Unsupported)
             {
-                var info = panel.At(Label(Tr("Bildirim erişimi bu kurulumda kullanılamıyor.","Notification access is unavailable in this install."),12.5,Amber),28,354);
+                var info = panel.At(Label(Tr("Bildirim erişimi bu kurulumda kullanılamıyor.","Notification access is unavailable in this install."),12.5,Amber),28,460);
                 info.Width = 301; info.TextWrapping = TextWrapping.Wrap;
-                hintY = 398;
             }
             else
             {
-                var status = panel.At(Label(Tr("Bildirim izni gerekli","Notification access needed"),13,Amber,true),28,362);
+                var status = panel.At(Label(Tr("Bildirim izni gerekli","Notification access needed"),13,Amber,true),28,469);
                 status.Width = 186;
                 panel.At(ActionButton(Tr("İzin ver","Allow access"),Label(Tr("İzin ver","Allow access"),13,White,true),108,34,async ()=>{
                     if (access == IslandWindow.NoticeAccess.Denied) { Open("ms-settings:privacy-notifications"); return; }
@@ -156,17 +166,17 @@ internal sealed partial class Sidebar
                     if (granted) { notifications = true; island?.ResetNotices(); SavePreferences(); }
                     else Message(Tr("Bildirim izni verilmedi","Notification access denied"));
                     if (page == Page.IslandSettings) ShowPage(Page.IslandSettings, false);
-                },Tile),228,354);
-                hintY = 398;
+                },Tile),228,460);
             }
+            return;
         }
-        var hint=panel.At(Label(Tr("Odak sırasında bildirimler sessizce sayılır. Adada kaydırarak sesi, Shift ile parlaklığı ayarla.","Notifications are counted quietly during focus. Scroll on the Island for volume, Shift-scroll for brightness."),13,Muted),28,hintY);
+        var hint=panel.At(Label(Tr("Odak sırasında Ada bildirimleri sessizce sayar.","During focus, the Island counts alerts quietly."),13,Muted),28,462);
         hint.TextWrapping=TextWrapping.Wrap;
         hint.Width=301;
     }
 
     record Notice(string Kind,string Title,string Text,string Icon,string Accent,Page Target,
-        int Level=-1,int Priority=1);
+        int Level=-1,int Priority=1,uint? NotificationId=null);
 
     sealed partial class IslandWindow : Window
     {
@@ -182,6 +192,13 @@ internal sealed partial class Sidebar
         Canvas? body;
         string layout="";
         bool expanded;
+        internal bool IsExpanded => expanded;
+        TextBlock? feedback;
+        // Tiles and the player have their own menus, which can reach outside Ada. It stays open under them.
+        static ContextMenu? lastMenu;
+        bool MenuOpen => lastMenu is { IsOpen:true, PlacementTarget:{ } target } && GetWindow(target)==this;
+        static IslandWindow() =>
+            EventManager.RegisterClassHandler(typeof(ContextMenu),ContextMenu.OpenedEvent,new RoutedEventHandler((menu,_)=>lastMenu=menu as ContextMenu));
         string view="";
         Notice? notice;
         Notice? pending;
@@ -205,7 +222,7 @@ internal sealed partial class Sidebar
                 if(!scrubbing && !hidden && !root.IsMouseCaptureWithin)refresh?.Invoke();
             };
             root.At(backdrop,0,0);
-            Reposition();
+            Width=MaxW; Height=MaxH;
             root.MouseEnter+=(_,_)=>collapse.Stop();
             root.MouseLeave+=(_,_)=>{if(expanded && !IsKeyboardFocusWithin)collapse.Start();};
             root.MouseLeftButtonUp+=(_,e)=>{
@@ -222,20 +239,23 @@ internal sealed partial class Sidebar
                 bool light=Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) || layout=="quick" && lightHit?.IsMouseOver==true;
                 int delta=wheel.Read(e.Delta,Environment.TickCount64,Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
                 if(delta==0 || seekWheel?.Invoke(Math.Sign(delta)*5)==true)return;
-                if(light && D.Brightness>=0) host.SetBrightness(Math.Clamp(D.Brightness+delta,0,100));
+                if(light && host.BarBrightness>=0) host.SetBrightness(Math.Clamp(host.BarBrightness+delta,0,100));
                 else if (!light && D.Sound>=0) host.SetSound(Math.Clamp(D.Sound+delta,0,100),false);
             };
             BuildMenu();
             AcceptFiles();
-            collapse.Tick+=(_,_)=>{collapse.Stop();if (!draggingOut && !root.IsMouseOver && !root.IsMouseCaptureWithin && !IsKeyboardFocusWithin && root.ContextMenu?.IsOpen!=true) Minimize();};
+            collapse.Tick+=(_,_)=>{collapse.Stop();if (!draggingOut && !root.IsMouseOver && !root.IsMouseCaptureWithin && !IsKeyboardFocusWithin && !MenuOpen) Minimize();};
             expiry.Tick+=(_,_)=>Expire();
             PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;Minimize();}};
-            Deactivated+=(_,_)=>{if(expanded && !draggingOut && !root.IsMouseOver && !root.IsMouseCaptureWithin && root.ContextMenu?.IsOpen!=true)Minimize();};
+            Deactivated+=(_,_)=>{if(expanded && !draggingOut && !root.IsMouseOver && !root.IsMouseCaptureWithin && !MenuOpen)Minimize();};
             SourceInitialized+=(_,_)=>{
                 Startup.HideFromAltTab(this);
+                host.ApplyPrivacy();
                 HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(NoActivation);
+                Reposition();
             };
             Loaded+=(_,_)=>{if (!host.preview) StartWatching();};
+            IsVisibleChanged+=(_,_)=>host.SyncProximity();
             Closed+=(_,_)=>{
                 disposed=true;
                 progressClock.Stop();
@@ -292,12 +312,22 @@ internal sealed partial class Sidebar
             return 0;
         }
 
+        void FocusControl(Control control)
+        {
+            if(!IsActive)Activate();
+            control.Focus();
+        }
+
         public void Reposition()
         {
-            var scale=Math.Min(1,SystemParameters.PrimaryScreenWidth/MaxW);
-            Width=MaxW*scale; Height=MaxH*scale;
-            Left=Math.Round((SystemParameters.PrimaryScreenWidth-Width)/2);
-            Top=Math.Max(7,SystemParameters.WorkArea.Top+5);
+            var handle=new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if(handle!=0 && !disposed && Screens.Current is { } screen)Screens.Place(handle,Screens.Top(screen,MaxW,MaxH,lined));
+        }
+
+        protected override void OnDpiChanged(DpiScale before,DpiScale after)
+        {
+            base.OnDpiChanged(before,after);
+            Dispatcher.BeginInvoke(Reposition);
         }
 
         void Navigate(Page target)
@@ -315,17 +345,36 @@ internal sealed partial class Sidebar
             expanded=true;
             if(selected=="alerts")alertIndex=0;
             view=selected!=""?selected:host.Focusing?"focus":D.HasMedia?"media":"quick";
+            if(view=="quick")_=host.OpenBrightness();
             Draw();
         }
         void Minimize()
         {
             collapse.Stop();
+            ClearFeedback();
             compactDwell.Block();
             expanded=false;
             view="";
             notice=null;
             expiry.Stop();
             Expire();
+        }
+
+        void ClearFeedback()
+        {
+            if(feedback==null)return;
+            root.Children.Remove(feedback);
+            feedback=null;
+        }
+
+        async void Feedback(string caption)
+        {
+            ClearFeedback();
+            var line=feedback=Text(root,caption,48,198,304,12,White,true,true);
+            line.IsHitTestVisible=false;
+            Panel.SetZIndex(line,2);
+            await Task.Delay(2100);
+            if(feedback==line)ClearFeedback();
         }
 
         public void Notify(Notice next,int ms=3100)
@@ -342,6 +391,11 @@ internal sealed partial class Sidebar
                 return;
             }
             if(expanded && next.Level>=0)return;
+            if(expanded && next.Kind is "info" or "timer" or "summary")
+            {
+                Feedback(next.Kind=="timer"?next.Title:next.Text);
+                return;
+            }
             if (expanded || notice!=null && next.Priority<notice.Priority)
             {
                 if (next.Kind=="usage") Remember(next);
@@ -391,7 +445,7 @@ internal sealed partial class Sidebar
             bool switchTab=prior>=0 && next>=0;
             int ms=rect.Height<start.Height?200:250;
             bool transition=layout!=key && !host.preview && start.Width>0 && Fx.Enabled;
-            if (layout!=key || host.preview)
+            if (layout!=key || body?.Width!=w || host.preview)
             {
                 double radius=Math.Min(32,h/2);
                 double old=capsule.RadiusX;

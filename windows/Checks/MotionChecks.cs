@@ -57,7 +57,8 @@ internal sealed partial class Sidebar
                 }
                 Verify(Math.Abs(last-W)<.01,"shell settled");
                 BackOne(false);Verify(page==Page.Rail,"first back");
-                BackOne(false);Verify(page==Page.Handle,"second back");
+                BackOne(false);Verify(page==Page.Handle && collapsedPage==Page.Handle,"second back");
+                BackOne(false);Verify(page==Page.Rail && collapsedPage==Page.Rail,"back to rail");
             }
             Fx.Reduce=false;
             var meter=new TranslateTransform(12,0);

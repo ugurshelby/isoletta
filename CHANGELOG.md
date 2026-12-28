@@ -2,6 +2,34 @@
 
 Isoletta follows [semantic versioning](https://semver.org). Each section below becomes the notes of its release.
 
+## 1.2.0
+
+This release is for Windows. The macOS app does not change.
+
+New:
+
+- **Ada makes way.** While a window is under Ada, it becomes a thin line at the top edge, so browser tabs and title bar buttons stay clickable. Rest the pointer on the edge, drag a file there or press `Ctrl+Alt+A` to open it. *Island settings → Make way for windows* brings the old behaviour back.
+- **More controls**, a page behind the new button on the home page: brightness of external monitors that support DDC/CI, projection (one screen, duplicate, extend), mobile hotspot, and on Windows 11 hiding Isoletta from screen sharing.
+- A projection change returns by itself after 15 seconds unless you keep it, so a dark screen cannot lock you out.
+- On computers without a built-in display, the brightness bars control the monitor.
+- The volume mixer also chooses and mutes the microphone.
+- With more than one screen, you choose where the panel and Ada stand. Both stay sharp on screens with different scaling.
+- *Also clear in Windows* removes the notifications you dismiss in Ada from Windows too. It is off by default.
+- With several players, Ada lets you choose one.
+
+Monitor brightness and projection have not been tried with a real external monitor yet. If something is wrong with yours, please open an issue.
+
+Fixed:
+
+- Unmuting opened a microphone that was already muted before Isoletta. A microphone that was unplugged and connected again could end the mute protection, and after a restart without Ada a new one stayed open.
+- `Delete`, `Esc` and arrow keys went to the app behind Ada after a click on the shelf or a bar.
+- Snapping a window to the edge or top opened the panel or Ada.
+- On two screens, Ada came back over a fullscreen app when you clicked the other screen. Returning from fullscreen could take the keyboard.
+- *Hide to edge* was forgotten after each use.
+- The muted microphone is visible in Ada also during music and focus. Short messages show at once while Ada is open.
+- Computers without a battery no longer show one, and a cable connection no longer looks offline.
+- Changing the clock of Windows no longer changes a running focus timer. Notifications arrive normally while focus is paused.
+
 ## 1.1.2
 
 This release fixes the macOS app. Nothing changes on Windows.

@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using static Isoletta.Kit;
 using Path = System.IO.Path;
 
@@ -22,14 +23,19 @@ internal sealed class Shelf
     public int Count => items.Count;
 
     // Newest first. Returns how many did not fit.
-    public int Add(IEnumerable<string> dropped)
+    public async Task<int> Add(string[] dropped)
     {
-        string[] paths = [.. dropped];
-        var there = Existing(paths);
         int left = 0;
-        foreach (var path in paths)
+        for (int i = 0; i < dropped.Length; i++)
         {
-            if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) || !there.Contains(path)) continue;
+            if (i > 0 && i % 512 == 0) await Dispatcher.Yield(DispatcherPriority.Background);
+            string path = dropped[i];
+            if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) continue;
+            if (items.Count < Limit && !items.Contains(path, StringComparer.OrdinalIgnoreCase))
+            {
+                try { if (!await Task.Run(() => Probe(path)).WaitAsync(TimeSpan.FromMilliseconds(Patience))) continue; }
+                catch (TimeoutException) { } // Keep an unreachable share, as in Existing.
+            }
             int known = items.FindIndex(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
             if (known >= 0) { items.RemoveAt(known); items.Insert(0, path); }
             else if (items.Count >= Limit) left++;
@@ -71,6 +77,16 @@ internal sealed partial class Sidebar
     sealed partial class IslandWindow
     {
         bool draggingOut;
+        Task drop = Task.CompletedTask;
+
+        async Task AddFiles(Task previous, string[] files)
+        {
+            await previous;
+            int left = await host.shelf.Add(files);
+            if (disposed) return;
+            Draw();
+            if (left > 0) host.Message(Tr($"Raf en çok {Shelf.Limit} öğe alır", $"The shelf holds up to {Shelf.Limit} items"));
+        }
 
         void AcceptFiles()
         {
@@ -93,9 +109,8 @@ internal sealed partial class Sidebar
                 e.Effects = DragDropEffects.None;
                 if (draggingOut || e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
                 e.Effects = DragDropEffects.Copy;
-                int left = host.shelf.Add(files);
                 Expand("shelf");
-                if (left > 0) host.Message(Tr($"Raf en çok {Shelf.Limit} öğe alır", $"The shelf holds up to {Shelf.Limit} items"));
+                drop = AddFiles(drop, files);
             };
         }
 
@@ -138,6 +153,13 @@ internal sealed partial class Sidebar
             };
         }
 
+        async void ShowFileIcon(Canvas face, string path)
+        {
+            var icon = host.preview ? FileIcon.Of(path, true) : await Task.Run(() => FileIcon.Of(path, Shelf.Remote(path)));
+            if (icon == null) face.At(Icon("tray", 26, Azure), 19, 7);
+            else face.At(new Image { Width = 32, Height = 32, Source = icon, IsHitTestVisible = false }, 16, 4);
+        }
+
         void ShelfCard()
         {
             var c = Frame(366, 216, "shelf");
@@ -162,13 +184,13 @@ internal sealed partial class Sidebar
                 string path = items[i], name = Path.GetFileName(path.TrimEnd('\\'));
                 if (name == "") name = path;
                 var face = Surface(64, 60);
-                var picture = face.At(new Image { Width = 32, Height = 32, Source = FileIcon.Of(path, host.preview || Shelf.Remote(path)), IsHitTestVisible = false }, 16, 4);
-                if (picture.Source == null) face.At(Icon("tray", 26, Azure), 19, 7);
+                ShowFileIcon(face, path);
                 var caption = face.At(Label(name, 10.5, "#D8D8DE"), 2, 40);
                 caption.Width = 60;
                 caption.TextAlignment = TextAlignment.Center;
                 var tile = c.At(ActionButton(name, face, 64, 60, () => OpenFile(path)), 19 + i % 5 * 66, 37 + i / 5 * 63);
                 Describe(tile, name + Tr(" · Tıkla aç, sürükle bırak", " · Click to open, drag to drop"));
+                tile.PreviewMouseLeftButtonDown += (_, _) => FocusControl(tile);
                 MakeDraggable(tile, () => [path]);
                 tile.ContextMenu = Menu((Tr("Aç", "Open"), () => OpenFile(path)),
                     (Tr("Klasörde göster", "Show in folder"), () => Reveal(path)),

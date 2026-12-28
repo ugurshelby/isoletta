@@ -139,9 +139,9 @@ internal sealed partial class Sidebar
         }
         if(IsDiscovering){LeaveDiscovery();return;}
         if(usageTool!=null){usageTool=null;ShowPage(Page.Usage,animated);return;}
+        if(page is Page.Rail or Page.Handle){ChooseEdge(page==Page.Rail?Page.Handle:Page.Rail,animated);return;}
         ShowPage(page switch{
-            Page.Home=>Page.Rail,Page.Rail=>Page.Handle,
-            Page.Handle or Page.Volume or Page.Light=>Page.Rail,
+            Page.Home or Page.Volume or Page.Light=>collapsedPage,
             Page.IslandSettings=>Page.Settings,_=>Page.Home
         },animated);
     }

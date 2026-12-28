@@ -22,7 +22,7 @@ internal sealed partial class Sidebar
             () => {
                 var meter = sound ? volume : light;
                 if (meter == null) return;
-                if ((sound ? device.Sound : device.Brightness) < 0) RetryMeter(sound);
+                if ((sound ? device.Sound : BarBrightness) < 0) RetryMeter(sound);
                 else if (sound) SetSound(null,!device.Silent);
                 else { meter.ContextMenu!.PlacementTarget = meter; meter.ContextMenu.IsOpen = true; }
             });
@@ -46,7 +46,7 @@ internal sealed partial class Sidebar
         cell = power.At(Pill(21,9,Green,2),51.5,13.5);
         power.At(Pill(2,6,"#99999E",1),76.5,15);
         panel.At(ActionButton(Tr("Pil ve güç planları","Battery and power plans"),power,90,44,()=>ShowPage(Page.Power)),199,79);
-        panel.At(Round(Tr("Daralt","Collapse"),CloseIcon,()=>ShowPage(Page.Rail),36,Tile,White,15),296,83);
+        panel.At(Round(Tr("Daralt","Collapse"),CloseIcon,()=>ShowPage(collapsedPage),36,Tile,White,15),296,83);
 
         (wifiDot,wifiState) = Row("Wi-Fi",Wifi,148,()=>SwitchRadio(true));
         (btDot,btState) = Row("Bluetooth",Bt,216,()=>SwitchRadio(false));
@@ -90,14 +90,15 @@ internal sealed partial class Sidebar
             Round(Tr("Hızlı not","Quick note"),Pen,()=>ShowPage(Page.Notes)),
             Round(Tr("Hesap makinesi","Calculator"),"\uE8EF",()=>ShowPage(Page.Calculator)),
             Round(Tr("Ses karıştırıcısı","Volume mixer"),"\uE7F6",()=>ShowPage(Page.Mixer)),
+            Round(Tr("Daha fazla denetim","More controls"),"more",()=>ShowPage(Page.Controls)),
             Round(Tr("Panel ayarları","Panel settings"),Gear,()=>ShowPage(Page.Settings)) };
         tools[3].ContextMenu = Levels(true);
         if (aiTools.Length > 0) tools.Insert(4,Round(Tr("AI limitleri","AI limits"),"gauge",()=>ShowPage(Page.Usage)));
-        double size = tools.Count > 5 ? 43 : 46, start = tools.Count > 5 ? 0 : 3;
+        double size = tools.Count > 6 ? 40 : 43;
         for (int i=0; i<tools.Count; i++)
         {
             tools[i].Width = tools[i].Height = size;
-            toolRow.At(tools[i],start+i*(309-start-size)/(tools.Count-1),(46-size)/2);
+            toolRow.At(tools[i],i*(312-size)/(tools.Count-1),(46-size)/2);
         }
     }
 
@@ -126,6 +127,7 @@ internal sealed partial class Sidebar
         return (hit,status);
     }
 
+    Button? railSound;
     void Rail()
     {
         Button Item(string name,string glyph,Action callback,string color,int y,double size=23)
@@ -137,32 +139,33 @@ internal sealed partial class Sidebar
             return hit;
         }
         Item(Tr("Paneli aç","Open panel"),OpenIcon,()=>ShowPage(Page.Home),White,56,16);
-        Item(Tr("Ses","Volume"),device.Silent ? "\uE74F" : Speaker,()=>ShowPage(Page.Volume),White,104).ContextMenu = Levels(true);
+        railSound = Item(Tr("Ses","Volume"),Speaker,()=>ShowPage(Page.Volume),White,104);
+        railSound.ContextMenu = Levels(true);
         Item(Tr("Parlaklık","Brightness"),Sun,()=>ShowPage(Page.Light),Gold,152).ContextMenu = Levels(false);
         SetupRadio(Item("Wi-Fi",Wifi,()=>SwitchRadio(true),Blue,200),true);
         SetupRadio(Item("Bluetooth",Bt,()=>SwitchRadio(false),Blue,248),false);
         FocusMenu(Item(Tr("Odak","Focus"),Timer,()=>ShowPage(Page.Focus),Purple,296));
         Item(Tr("Hızlı not","Quick note"),Pen,()=>ShowPage(Page.Notes),Green,344,21);
-        Item(Tr("Kenara gizle","Hide to edge"),CloseIcon,()=>ShowPage(Page.Handle),Muted,392,15);
+        Item(Tr("Kenara gizle","Hide to edge"),CloseIcon,()=>ChooseEdge(Page.Handle),Muted,392,15);
     }
 
     void Handle()
     {
-        var b = ActionButton(Tr("Isoletta'yı göster","Show Isoletta"),Pill(3,36,"#A8A8AC",2),18,90,()=>ShowPage(Page.Rail));
+        var b = ActionButton(Tr("Isoletta'yı göster","Show Isoletta"),Pill(3,36,"#A8A8AC",2),18,90,()=>ChooseEdge(Page.Rail));
         panel.At(b,0,28);
     }
 
     void SingleMeter(bool sound)
     {
         panel.At(Level(sound,62,198),9,57);
-        panel.At(Round(Tr("Geri","Back"),CloseIcon,()=>ShowPage(Page.Rail),36,"Transparent",Muted,14),22,255);
+        panel.At(Round(Tr("Geri","Back"),CloseIcon,()=>ShowPage(collapsedPage),36,"Transparent",Muted,14),22,255);
     }
 
     void Heading(string text,Action? back=null)
     {
         panel.At(Round(Tr("Geri","Back"),Back,back??(()=>ShowPage(Page.Home)),40,Tile,White,16),24,78);
         panel.At(Label(text,22,White,true),79,82);
-        panel.At(Round(Tr("Daralt","Collapse"),"close",()=>ShowPage(Page.Rail),40,Tile,White,13),294,78);
+        panel.At(Round(Tr("Daralt","Collapse"),"close",()=>ShowPage(collapsedPage),40,Tile,White,13),294,78);
     }
 
     void FocusPage()
@@ -188,7 +191,7 @@ internal sealed partial class Sidebar
                     if(Math.Ceiling(time.TotalSeconds) is <=0 or >=86400){Message(Tr("Süre 1 sn ile 24 saat arasında olmalı","Duration must be between 1 sec and 24 hours"));return;}
                     if(step>0)focusTotal=TimeSpan.FromSeconds(Math.Max(focusTotal.TotalSeconds+step*60,time.TotalSeconds));
                     else if(time>focusTotal)focusTotal=time;
-                    if(paused!=null)paused=time;else deadline=DateTimeOffset.Now.Add(time);
+                    if(paused!=null)paused=time;else deadline=FocusNow+time;
                     UpdateLabels();
                 },Tile),step<0?24:186,305);
             }
@@ -359,6 +362,36 @@ internal sealed partial class Sidebar
         }
         list.Children.Add(sides);
 
+        // Shown only when there is a choice.
+        var screens = preview ? [] : Screens.All();
+        if (screens.Count > 1)
+        {
+            AddSection(Tr("Ekran","Screen"));
+            var row = Surface(300, 40);
+            row.HorizontalAlignment = HorizontalAlignment.Left;
+            row.Margin = new Thickness(0, 0, 0, 12);
+            int count = Math.Min(4, screens.Count);
+            double width = (300 - 10d * (count - 1)) / count;
+            var shown = Screens.Pick(screens, Screens.Choice);
+            for (int i = 0; i < count; i++)
+            {
+                var screen = screens[i];
+                string name = i == 0 ? Tr("Ana ekran","Main") : count == 2 ? Tr("Diğer ekran","Other") : (i + 1).ToString();
+                string uid = "screen-" + i;
+                bool selected = screen == shown;
+                var button = ActionButton($"{name} · {screen.Bounds.Width} × {screen.Bounds.Height}",
+                    Label(count > 2 && i == 0 ? Tr("Ana","Main") : name, 14, selected ? "#111114" : White, true), width, 40, () => {
+                        bool keyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+                        Screens.Choice = screen.Primary ? "" : screen.Id;
+                        Preferences();
+                        if (keyboard) FocusByUid(uid);
+                    }, selected ? White : Tile);
+                button.Uid = uid;
+                row.At(button, i * (width + 10), 0);
+            }
+            list.Children.Add(row);
+        }
+
         AddSection(Tr("Dil","Language"));
         var langs = Surface(300, 40);
         langs.HorizontalAlignment = HorizontalAlignment.Left;
@@ -428,7 +461,7 @@ internal sealed partial class Sidebar
         var actions = Surface(300, 44);
         actions.HorizontalAlignment = HorizontalAlignment.Left;
         actions.Margin = new Thickness(0, 0, 0, 4);
-        actions.At(ActionButton(Tr("Kenara gizle","Hide to edge"), Label(Tr("Kenara gizle","Hide to edge"), 14), 145, 44, () => ShowPage(Page.Handle), Tile), 0, 0);
+        actions.At(ActionButton(Tr("Kenara gizle","Hide to edge"), Label(Tr("Kenara gizle","Hide to edge"), 14), 145, 44, () => ChooseEdge(Page.Handle), Tile), 0, 0);
         actions.At(ActionButton(Tr("Isoletta'yı kapat","Quit Isoletta"), Label(Tr("Isoletta'yı kapat","Quit Isoletta"), 14, "#FF8284", true), 145, 44, Close, Tile), 155, 0);
         list.Children.Add(actions);
 
@@ -443,7 +476,9 @@ internal sealed partial class Sidebar
         var span = FocusStamp(left);
         if (remaining != null) remaining.Text = span;
         volume?.Display(device.Sound,device.Silent);
-        light?.Display(device.Brightness);
+        light?.Display(BarBrightness,monitor:PanelMonitor?.Name);
+        UpdateMixerMic();
+        if (railSound?.Content is System.Windows.Shapes.Path speaker) speaker.Data = Glyph(device.Silent ? "\uE74F" : Speaker);
         if (powerLevel != null)
         {
             var state = device.Battery;

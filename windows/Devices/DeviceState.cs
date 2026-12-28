@@ -17,6 +17,8 @@ internal sealed class DeviceState
     public Link WifiLink { get; set; }
     public Link BluetoothLink { get; set; }
     public bool Wireless, WifiOn, PairedRadio;
+    // Connected by cable or a phone network instead of Wi-Fi.
+    public bool OtherNetwork;
     public (int Percent, bool Connected, bool Saving) Battery = (-1,true,false);
     public int Sound = -1, Brightness = -1;
     public bool? MicrophoneMuted; // null: no microphone
@@ -48,7 +50,7 @@ internal sealed class DeviceState
         radioList = null;
     }
 
-    public async Task RefreshConnections(bool fresh = true)
+    public async Task<bool> RefreshConnections(bool fresh = true)
     {
         Battery = Hardware.Battery();
         try
@@ -62,15 +64,18 @@ internal sealed class DeviceState
             Bluetooth = bluetooth == null ? Tr("Bulunamadı","Not found") : PairedRadio ? Tr("Açık","On") : Tr("Kapalı","Off");
             Wireless = await Task.Run(() => NetworkInterface.GetAllNetworkInterfaces()
                 .Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 && n.OperationalStatus == OperationalStatus.Up));
+            OtherNetwork = !Wireless && await Task.Run(() => global::Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile() != null);
             WifiOn = wifi?.State == RadioState.On || Wireless;
             WifiLink = Wireless ? Link.Connected : wifi == null ? Link.None : WifiOn ? Link.On : Link.Off;
             Wifi = Wireless ? Tr("Bağlı","Connected") : wifi == null ? Tr("Bulunamadı","Not found") : WifiOn ? Tr("Açık","On") : Tr("Kapalı","Off");
+            return true;
         }
         catch (Exception)
         {
             DropRadios();
             WifiLink = BluetoothLink = Link.None;
             Wifi = Bluetooth = Tr("Erişilemiyor","Unavailable");
+            return false;
         }
     }
 

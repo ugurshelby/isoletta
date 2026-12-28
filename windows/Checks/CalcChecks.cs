@@ -148,7 +148,10 @@ internal sealed partial class Sidebar
         Assert(!dwell.Ready(true,true,0) && !dwell.Ready(true,true,130),"No expansion on pass");
         Assert(dwell.Ready(true,true,181) && !dwell.Ready(true,true,500),"One expansion per entry");
         dwell.Ready(false,true,600);
-        Assert(!dwell.Ready(true,false,650) && !dwell.Ready(true,true,900) && dwell.Ready(true,true,1100),"Drag protection");
+        Assert(!dwell.Ready(true,false,650) && !dwell.Ready(true,true,900) && !dwell.Ready(true,true,1100),"Drag protection");
+        Assert(!dwell.Ready(false,true,1200) && !dwell.Ready(true,true,1300) && dwell.Ready(true,true,1500),"Hover after leaving drag zone");
+        dwell.Ready(false,true,1600);
+        Assert(!dwell.Ready(true,true,1700,clear:false) && !dwell.Ready(true,true,1900) && dwell.Ready(true,true,2100),"Hover after crossing a button");
         foreach(bool edge in new[]{true,false})
         {
             right=edge;
@@ -163,19 +166,27 @@ internal sealed partial class Sidebar
             Assert(page==Page.Home,"Handle to Home");
             ApproachSidebar(Far(),true,400);
             ApproachSidebar(Far(),true,1100);
-            Assert(page==Page.Handle,"Return to handle");
+            Assert(page==Page.Handle && temporaryPage==null && leftPanel==null,"Return to handle");
             ShowPage(Page.Rail);
             ApproachSidebar(Far(),true,1200);
             var arrow=new Point(edge?W-35:35,115);
             ApproachSidebar(arrow,true,1350);
             ApproachSidebar(arrow,true,1550);
             Assert(page==Page.Home,"Rail to Home");
+            ApproachSidebar(Far(),true,1600);
             ShowPage(Page.Calculator);
+            Assert(leftPanel==null && temporaryPage==null,"Temporary mode cleared on navigation");
             ApproachSidebar(Far(),true,1800);
             ApproachSidebar(Far(),true,2600);
             Assert(page==Page.Calculator,"Do not close an active tool");
         }
         var test=new IslandWindow(this);
+        pointerTimer.Start();
+        hasCursor=true;
+        handleDwell.Ready(false,false,0);
+        handleDwell.Ready(true,true,1);
+        SyncProximity();
+        Assert(!pointerTimer.IsEnabled && !hasCursor && !handleDwell.Pending,"No hover polling with both windows hidden");
         test.CheckIslandHover();
         test.Close();
         log.Add("Proximity · dwell, drag protection, both edges, rail, handle and island OK");
@@ -198,6 +209,15 @@ internal sealed partial class Sidebar
             ApproachIsland(p,true,400);
             ApproachIsland(p,true,800);
             if(expanded)throw new Exception("Island reopened immediately");
+            lined=covering=true;
+            var line=new Point(MaxW/2,2);
+            ApproachIsland(line,false,1000);
+            ApproachIsland(line,false,1500);
+            if(!revealed || expanded)throw new Exception("Held pointer reveals file target");
+            lined=false;
+            ApproachIsland(line,true,1600);
+            ApproachIsland(line,true,2000);
+            if(expanded)throw new Exception("Drop release opened island");
         }
     }
 

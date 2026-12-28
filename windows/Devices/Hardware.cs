@@ -110,7 +110,10 @@ internal static class Hardware
         }
     }
 
-    public static List<(string Id,string Name,bool Current)> Outputs()
+    public static List<(string Id,string Name,bool Current)> Outputs() => Endpoints(DataFlow.Render);
+    public static List<(string Id,string Name,bool Current)> Inputs() => Endpoints(DataFlow.Capture);
+
+    static List<(string Id,string Name,bool Current)> Endpoints(DataFlow flow)
     {
         var found = new List<(string,string,bool)>();
         lock (audioLock)
@@ -118,9 +121,11 @@ internal static class Hardware
             try
             {
                 using var devices = new MMDeviceEnumerator();
-                using var current = devices.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);
-                foreach (var device in devices.EnumerateAudioEndPoints(DataFlow.Render,NAudio.CoreAudioApi.DeviceState.Active))
-                    using (device) found.Add((device.ID,device.FriendlyName,device.ID==current.ID));
+                string? current = null;
+                try { using var endpoint = devices.GetDefaultAudioEndpoint(flow,Role.Multimedia); current = endpoint.ID; }
+                catch (COMException) { }
+                foreach (var device in devices.EnumerateAudioEndPoints(flow,NAudio.CoreAudioApi.DeviceState.Active))
+                    using (device) found.Add((device.ID,device.FriendlyName,device.ID==current));
             }
             catch (Exception) { }
         }
@@ -137,7 +142,20 @@ internal static class Hardware
         [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id,Role role);
     }
 
-    public static bool UseOutput(string id, bool calls = true)
+    public static bool UseOutput(string id, bool calls = true) => UseEndpoint(DataFlow.Render,id,calls);
+    public static bool UseInput(string id) => UseEndpoint(DataFlow.Capture,id,true);
+
+    // All roles change or none: calls must not stay on another device than the one the list shows.
+    internal static bool ChangeRoles(Role[] roles,string id,Func<Role,string?> current,Func<string,Role,bool> set)
+    {
+        var before = roles.Select(current).ToArray();
+        if (roles.All(role => set(id,role) && current(role)==id)) return true;
+        for (int i=0; i<roles.Length; i++)
+            if (before[i] is { } old && current(roles[i])!=old) set(old,roles[i]);
+        return false;
+    }
+
+    static bool UseEndpoint(DataFlow flow,string id,bool calls)
     {
         lock (audioLock)
         {
@@ -145,12 +163,17 @@ internal static class Hardware
             try
             {
                 client = new PolicyClient();
-                foreach (var role in calls ? new[]{Role.Console,Role.Multimedia,Role.Communications} : [Role.Multimedia])
-                    if (((IPolicyConfig)client).SetDefaultEndpoint(id,role)!=0) return false;
-                ResetAudio();
+                var policy = (IPolicyConfig)client;
                 using var devices = new MMDeviceEnumerator();
-                using var now = devices.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);
-                return now.ID==id;
+                string? Default(Role role)
+                {
+                    try { using var now = devices.GetDefaultAudioEndpoint(flow,role); return now.ID; }
+                    catch (COMException) { return null; }
+                }
+                bool changed = ChangeRoles(calls ? [Role.Console,Role.Multimedia,Role.Communications] : [Role.Multimedia],
+                    id,Default,(device,role) => policy.SetDefaultEndpoint(device,role)==0);
+                if (flow == DataFlow.Render) ResetAudio();
+                return changed;
             }
             catch (Exception) { return false; }
             finally { if (client!=null) Marshal.FinalReleaseComObject(client); }

@@ -40,6 +40,7 @@ internal sealed partial class Sidebar
     }
 
     bool writingMicrophone;
+    void MicrophoneWarning(bool opening) => Message(opening ? Tr("Bazı mikrofonlar açılamadı", "Some microphones are still off") : Tr("Bazı mikrofonlar hâlâ açık", "Some microphones are still on"));
     internal async void ToggleMicrophone()
     {
         if (writingMicrophone) return;
@@ -50,7 +51,18 @@ internal sealed partial class Sidebar
             var applied = now.Muted is bool muted ? await Task.Run(() => Microphones.Set(!muted)) : now;
             device.MicrophoneMuted = applied.Muted;
             if (applied.Muted == null) Message(Tr("Mikrofon bulunamadı", "No microphone found"));
-            else if (applied.Left > 0) Message(now.Muted == true ? Tr("Bazı mikrofonlar açılamadı", "Some microphones are still off") : Tr("Bazı mikrofonlar hâlâ açık", "Some microphones are still on"));
+            else if (applied.Left > 0)
+            {
+                // Nothing is visible in fullscreen, so a sound tells it now and the message follows.
+                if (fullscreenHidden && !IslandActive) { System.Media.SystemSounds.Exclamation.Play(); microphoneWarningPending = now.Muted != true; }
+                else MicrophoneWarning(now.Muted == true);
+            }
+            // The one Isoletta muted is unplugged. This one was off before, so only its owner opens it.
+            else if (now.Muted == true && applied.Muted == true)
+            {
+                if (fullscreenHidden && !IslandActive) System.Media.SystemSounds.Exclamation.Play();
+                Message(Tr("Bu mikrofon Isoletta dışında kapatılmış","This one was muted outside Isoletta"));
+            }
             // Without a visible island the result still has to reach the user.
             else if (island == null || island.IsHidden) (applied.Muted.Value ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Asterisk).Play();
         }

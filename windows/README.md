@@ -31,25 +31,27 @@ A control panel on the left or right edge of your desktop and a small live islan
 Open from the gear icon. The list scrolls and includes:
 
 - **Screen edge:** Left or Right.
+- **Screen:** Shown when more than one screen is connected. The panel and Ada move to the screen you choose and use the main one while it is unplugged.
 - **Language:** Automatic, Türkçe, or English. Updates the panel, Ada, and tray menu immediately.
 - **Start with Windows:** Off by default. Adds or removes the `Isoletta` entry in Windows startup.
 - **Collapse on focus loss**, **Open on hover** (applies to both the panel and Ada), and **Reduce motion** (turns off transitions on both windows; Windows' animation setting is also respected, and keyboard page switches have no delay).
 - **Keyboard shortcuts:** Turns `Ctrl+Alt+K`, `Ctrl+Alt+A` and `Ctrl+Alt+M` on or off. Shows a message if another app already uses a shortcut.
 - **AI limit alerts:** Shown only when a supported AI CLI is installed.
-- **Island settings:** Turn Ada on or off, hide it in fullscreen apps, enable notification previews, or turn notifications off.
+- **Island settings:** Turn Ada on or off, hide it in fullscreen apps, let it make way for windows, enable notification previews, or turn notifications off.
 - **Check for updates:** Asks GitHub for the latest version and opens the download page if there is one. Isoletta never checks on its own.
-- **Hide to edge** and **Quit Isoletta**.
+- **Hide to edge** makes the panel collapse to the small handle. Click the handle to switch back to the narrow rail. Isoletta remembers your choice. **Quit Isoletta** closes the app.
 
 ## Ada
 
-Ada runs at the top center of the primary screen in the same process as Isoletta. When idle it shows time, connection, and battery. Click to open quick controls; it expands for active media or a running focus timer. Switch views with the bottom icons or right-click menu.
+Ada runs at the top center of the primary screen, or the one you chose, in the same process as Isoletta. When idle it shows time, connection, and battery if there is one. Click to open quick controls; it expands for active media or a running focus timer. Switch views with the bottom icons or right-click menu.
 
+- **Making way:** While a window is under Ada, resting Ada becomes a thin line at the top edge, so tabs and title bar buttons stay clickable. Clicks pass through the line. Rest the pointer on the edge for half a second, drag a file there or press `Ctrl+Alt+A` to open it. Messages still appear for a moment. Turn it off in *Island settings → Make way for windows*.
 - **Scroll and keyboard:** Wheel adjusts volume, `Shift` + wheel adjusts brightness, and `Ctrl` uses fine steps. Volume and brightness changes show a temporary indicator. Volume, brightness, and seek bars can be dragged, scrolled, or adjusted with arrow keys when focused.
 - **Shelf:** Drop files or folders on Ada to keep them within reach. Drag one out, or use *Drag all*, to drop them in another folder, app or message; click to open, right-click for more, press `Delete` to remove. The shelf holds up to 10 items, stores only their paths in memory and is empty after you quit. The originals are never moved or deleted.
 - **Microphone:** Mutes every active microphone in Windows and reads each one back. A microphone you plug in while muted is muted too. Unmuting opens only the ones Isoletta muted, and a message tells you if a device refused. While all are muted, idle Ada shows a red microphone; click it to unmute. An app that uses its own audio driver instead of the Windows microphone list is outside this control. If you quit while muted, Windows keeps the microphones muted.
 - **Keep screen on:** Stops the display and the computer from sleeping until you turn it off or quit. It ends by itself at 20% battery when not plugged in.
 - **Media and focus:** When both are active, cover art and the countdown share the same area. Starting, pausing, resuming, or ending focus controls the same timer on both surfaces.
-- **Notifications:** Shows only the sender app name by default. Enable message previews or disable notifications in *Panel settings → Island settings*. Only new notifications arriving after Ada starts are processed. The last 8 stay in memory only; open the bell icon to view, dismiss or clear them from Ada without affecting Windows notifications. During focus, normal notifications are counted and summarized at the end; Windows notification settings are not changed.
+- **Notifications:** Ada shows the sender app name by default. Open the bell to view the last 8 notifications received since Ada started. They stay in memory only. In *Panel settings → Island settings*, you can enable previews, disable notifications or turn on *Also clear in Windows*. This last option is off by default. When on, dismissing an alert also removes it in Windows. *Clear all* removes only the alerts still on Ada’s list. During focus, Ada counts notifications quietly and summarizes them at the end.
 - **Status and fullscreen:** Airplane mode, network, USB, Bluetooth, charging, and low-battery alerts follow what Windows reports. Ada hides in fullscreen apps by default.
 
 ## Calculator
@@ -111,12 +113,21 @@ Left-click toggles the adapter. Right-click (or `Shift+F10` when focused) opens 
 - **Bluetooth:** Lists paired and nearby devices. Put a new device in pairing mode and select it; depending on the request, enter a PIN, type the displayed code on the device, or confirm matching codes (Windows may also ask to confirm). Disconnecting keeps the pairing. Reconnect works for compatible Bluetooth audio drivers and GATT-capable Bluetooth LE devices. Some keyboards and mice wake and connect on their own; connections held by another app may remain active.
 - **Privacy:** Isoletta does not save network passwords or device PINs in its files or logs; Windows manages those records.
 
+## More controls
+
+Open *More controls* from the bottom row of the panel. Available options depend on your devices.
+
+- **Monitor brightness** works only with external monitors that support DDC/CI. You may need to enable it in the monitor menu.
+- **Projection** lets you duplicate or extend your desktop or use just one screen. Choose *Keep* within 15 seconds or Isoletta switches back.
+- **Mobile hotspot** shares your connection and shows the network name and how many devices are connected.
+- **Hide from screen sharing** hides the panel and Ada only from capture tools that respect the Windows exclusion flag. It needs Windows 11 and is off by default.
+
 ## Sound and brightness
 
 - **Sliders:** One wheel notch moves 4 points (`Shift`: 1 point). Precision touchpad steps accumulate; reversing direction or pausing resets the remainder. Drag for faster changes. When focused: Up/Down arrows move 4 points (`Shift`: 1), `Page Up`/`Page Down` move 10, `Home`/`End` jump to min/max.
 - **Quick actions:** Speaker mutes or unmutes. The sun icon and right-click open preset levels.
-- **Built-in display:** Brightness controls internal displays available through Windows WMI.
-- **Audio output:** The first row of the volume mixer shows the current output. Choose another to make it the Windows default, also for calls.
+- **Brightness** on the panel and Ada adjusts the built-in display first. If it is unavailable, the bars adjust the monitor showing the panel when it supports DDC/CI.
+- **Audio output and microphone:** Choose the Windows defaults, including for calls, at the top of the volume mixer. The microphone button mutes or unmutes across inputs.
 - **Volume mixer:** Lists active and idle audio sessions on the default output device. Adjust volume and mute per app; click *Refresh* to see new sessions. If an app name cannot be resolved, the process name is shown.
 - **Battery and power:** Lists installed Windows power plans (including standard plans that Windows may hide while Balanced is active), applies your choice directly, and verifies the active plan after switching.
 

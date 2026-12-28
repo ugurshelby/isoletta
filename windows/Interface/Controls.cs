@@ -138,6 +138,7 @@ internal sealed class Meter : Grid
     bool syncing, dragging;
     int current = -2;
     bool muted;
+    string? monitorName;
 
     public Meter(bool sound, double width, double height, Action<int> update, Action click)
     {
@@ -207,13 +208,20 @@ internal sealed class Meter : Grid
     {
         n = Math.Clamp(n, 0, 100);
         if (n == current && !muted) {if(dragging)Fx.To(fillOffset,TranslateTransform.YProperty,Height*(1-n/100d),0);return;}
-        Display(n, false);
+        Display(n, false, monitorName);
         update(n);
     }
 
-    public void Display(int n, bool silent = false)
+    public void Display(int n, bool silent = false, string? monitor = null)
     {
-        if (n == current && silent == muted) return;
+        if (n == current && silent == muted && monitorName == monitor) return;
+        if (monitorName != monitor)
+        {
+            monitorName = monitor;
+            string name = monitor ?? Tr("Ekran parlaklığı","Screen brightness");
+            AutomationProperties.SetName(slider,name);
+            slider.ToolTip = name + Tr(" · Kaydır · Shift ile ince ayar"," · Scroll · Shift for fine steps");
+        }
         bool smooth=IsLoaded && current>=0 && n>=0 && !dragging && Fx.Pointer;
         current = n;
         muted = silent;
@@ -232,7 +240,7 @@ internal sealed class Meter : Grid
             icons[i].Data=Kit.Glyph(!sound ? "\uE706" : silent || n == 0 ? "\uE74F" : "\uE767");
         }
         string title = n < 0 ? Tr("Yeniden dene","Retry") : !sound ? Tr("Parlaklık düzeyleri","Brightness levels") : silent ? Tr("Sesi aç","Unmute") : Tr("Sesi kapat","Mute");
-        Kit.Describe(command, title);
+        Kit.Describe(command, monitor == null ? title : monitor + " · " + title);
         if (n < 0) Kit.Describe(command,sound ? Tr("Ses çıkışını yeniden ara","Detect audio output again") : Tr("Ekranı yeniden algıla","Detect display again"));
     }
 }

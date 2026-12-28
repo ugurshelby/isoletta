@@ -31,25 +31,27 @@ Windows masaüstünde sol veya sağ kenara yaslanan kontrol paneli ve üst ortad
 Dişli simgesinden açılır. Kaydırılabilir listede şunlar bulunur:
 
 - **Ekran kenarı:** Sol veya Sağ.
+- **Ekran:** Birden fazla ekran bağlıysa görünür. Panel ve Ada seçtiğin ekrana geçer, o ekran çıkarılınca ana ekranı kullanır.
 - **Dil:** Otomatik, Türkçe veya English. Panel, Ada ve tepsi menüsü anında güncellenir.
 - **Windows ile başlat:** Varsayılan olarak kapalıdır. Windows başlangıç kaydına `Isoletta` girdisini ekler veya kaldırır.
 - **Arka plana geçince daralt**, **Üzerine gelince aç** (panel ve Ada için birlikte çalışır) ve **Hareketi azalt** (iki pencerede de geçiş hareketlerini kapatır; Windows animasyon ayarı da dikkate alınır, klavyeden sayfa geçişinde bekleme olmaz).
 - **Klavye kısayolları:** `Ctrl+Alt+K`, `Ctrl+Alt+A` ve `Ctrl+Alt+M` kısayollarını açıp kapatır. Bir kısayol başka uygulamada kullanımdaysa uyarı gösterir.
 - **AI limit uyarısı:** Yalnızca desteklenen bir AI aracı kuruluysa görünür.
-- **Ada ayarları:** Ada'yı açıp kapatabilir, tam ekranda gizleyebilir, bildirim önizlemesini açabilir veya bildirimleri kapatabilirsin.
+- **Ada ayarları:** Ada'yı açıp kapatabilir, tam ekranda gizleyebilir, pencerelere yer açtırabilir, bildirim önizlemesini açabilir veya bildirimleri kapatabilirsin.
 - **Güncellemeleri denetle:** Son sürümü GitHub'a sorar, yenisi varsa indirme sayfasını açar. Isoletta kendiliğinden denetlemez.
-- **Kenara gizle** ve **Isoletta'yı kapat**.
+- **Kenara gizle** ile panel daraldığında yalnızca küçük tutamaç görünür. Dar çubuğa dönmek için tutamaca tıkla. Isoletta seçimini hatırlar. **Isoletta'yı kapat** uygulamadan çıkar.
 
 ## Ada
 
-Ada, ana ekranın üst ortasında Isoletta ile aynı işlemde çalışır. Boşta saati, bağlantıyı ve pili gösterir. Tıklayınca hızlı denetimler açılır; müzik çalarken veya odak çalışırken genişler. Alt sıradaki simgelerle veya sağ tık menüsüyle görünümler arasında geçebilirsin.
+Ada, ana ekranın veya seçtiğin ekranın üst ortasında Isoletta ile aynı işlemde çalışır. Boşta saati, bağlantıyı ve varsa pili gösterir. Tıklayınca hızlı denetimler açılır; müzik çalarken veya odak çalışırken genişler. Alt sıradaki simgelerle veya sağ tık menüsüyle görünümler arasında geçebilirsin.
 
+- **Yer açma:** Altında bir pencere varken boştaki Ada üst kenarda ince bir çizgiye dönüşür, böylece sekmeler ve başlık çubuğu düğmeleri tıklanabilir kalır. Tıklamalar çizgiden geçer. Açmak için işaretçiyi yarım saniye kenarda beklet, oraya dosya sürükle veya `Ctrl+Alt+A` kullan. Mesajlar yine kısa süre görünür. *Ada ayarları → Pencerelere yer aç* ile kapatabilirsin.
 - **Tekerlek ve klavye:** Ada üzerinde tekerlek sesi, `Shift` + tekerlek parlaklığı, `Ctrl` küçük adımları ayarlar. Ses ve parlaklık değişimleri geçici gösterge açar. Ses, parlaklık ve zaman çizgileri sürüklenebilir, tekerlekle veya odaktayken ok tuşlarıyla ayarlanabilir.
 - **Raf:** Dosya veya klasörleri Ada'nın üzerine bırak, elinin altında beklesin. Tek tek veya *Hepsini sürükle* ile başka bir klasöre, uygulamaya veya mesaja taşı; tıklayınca açılır, sağ tıkta diğer işlemler var, `Delete` raftan kaldırır. Raf en çok 10 öğe alır, yalnızca konumlarını bellekte tutar ve uygulamadan çıkınca boşalır. Asıl dosyalar taşınmaz veya silinmez.
 - **Mikrofon:** Windows'taki bütün etkin mikrofonları kapatır ve her birinin kapandığını okuyarak doğrular. Kapalıyken taktığın mikrofon da kapatılır. Açarken yalnızca Isoletta'nın kapattıkları açılır; bir cihaz isteği kabul etmezse mesaj çıkar. Hepsi kapalıyken boştaki Ada kırmızı bir mikrofon gösterir, tıklayınca açılır. Windows'un mikrofon listesi yerine kendi ses sürücüsünü kullanan uygulamalar bunun dışındadır. Kapalıyken çıkarsan mikrofonlar Windows'ta kapalı kalır.
 - **Ekranı açık tut:** Kapatana veya uygulamadan çıkana kadar ekranın ve bilgisayarın uyumasını önler. Şarjda değilken pil %20'ye inince kendiliğinden kapanır.
 - **Medya ve odak birlikte:** İkisi aynı anda etkinse kapak ile geri sayım aynı alanda görünür. Odağı başlatma, duraklatma, sürdürme ve bitirme iki yüzeyde aynı sayacı yönetir.
-- **Bildirimler:** Varsayılan olarak yalnızca gönderen uygulamayı gösterir. Mesaj önizlemesini açmak veya bildirimleri kapatmak için *Panel ayarları → Ada ayarları* bölümünü kullan. Yalnızca Ada açıldıktan sonra gelen yeni bildirimler işlenir. Son 8 bildirim yalnız bellekte tutulur; zil simgesinden bakabilir, Windows'taki asıllarına dokunmadan tek tek veya topluca kaldırabilirsin. Odak sırasında normal bildirimler sayılır ve bitişte özetlenir; Windows bildirim ayarları değişmez.
+- **Bildirimler:** Ada başlangıçta yalnızca gönderen uygulamanın adını gösterir. Zil simgesine tıklayarak Ada açıldıktan sonra gelen son 8 bildirimi görebilirsin. Bildirimler yalnızca bellekte tutulur. *Panel ayarları → Ada ayarları* bölümünde önizlemeyi açabilir, bildirimleri kapatabilir veya *Windows'tan da temizle* seçeneğini açabilirsin. Bu seçenek başlangıçta kapalıdır. Açarsan Ada’dan kaldırdığın bildirim Windows’tan da silinir. *Hepsini temizle* yalnızca Ada’nın listesinde kalan bildirimleri siler. Odak sırasında Ada bildirimleri sessizce sayar ve süre bitince özetler.
 - **Durum ve tam ekran:** Uçak modu, ağ, USB, Bluetooth, şarj ve düşük pil uyarıları Windows'un bildirdiği durumlara göre görünür. Tam ekran algılandığında Ada varsayılan olarak gizlenir.
 
 ## Hesap makinesi
@@ -111,12 +113,21 @@ Sol tık bağdaştırıcıyı açar veya kapatır. Sağ tık (veya odaktayken `S
 - **Bluetooth:** Eşleşmiş ve yakındaki cihazları listeler. Yeni cihazı eşleştirme moduna alıp seç; gelen isteğe göre PIN gir, ekrandaki kodu diğer cihaza yaz veya eşleşen kodları onayla (Windows ayrıca onay isteyebilir). Bağlantıyı kesmek eşleştirmeyi silmez. Yeniden bağlantı, uyumlu Bluetooth ses sürücülerinde ve GATT destekli Bluetooth LE cihazlarında çalışır. Bazı klavye ve fareler kendi tuşlarıyla uyanıp bağlanır; başka uygulamanın tuttuğu bağlantı etkin kalabilir.
 - **Gizlilik:** Isoletta, ağ parolasını veya cihaz PIN'ini kendi dosyalarına ya da günlüklerine kaydetmez; bu kayıtları Windows yönetir.
 
+## Daha fazla denetim
+
+Panelin alt sırasından *Daha fazla denetim* düğmesine tıkla. Burada göreceğin seçenekler cihazlarına göre değişir.
+
+- **Monitör parlaklığını** yalnızca DDC/CI destekleyen harici monitörlerde ayarlayabilirsin. Monitörün menüsünden DDC/CI’ı açman gerekebilir.
+- **Yansıtma** ile görüntüyü yineleyebilir, masaüstünü genişletebilir veya tek ekran kullanabilirsin. 15 saniye içinde *Koru* düğmesine basmazsan önceki görüntü geri gelir.
+- **Mobil etkin nokta** ile internet bağlantını paylaşabilir, ağ adını ve bağlı cihaz sayısını görebilirsin.
+- **Ekran paylaşımında gizle** Windows 11 gerektirir ve başlangıçta kapalıdır. Açarsan panel ve Ada yalnızca Windows’un gizleme isteğine uyan ekran yakalama uygulamalarında gizlenir.
+
 ## Ses ve parlaklık
 
 - **Sürgüler:** Tekerleğin bir çentiği 4 puandır (`Shift` ile 1 puan). Hassas kaydırma adımları birikir; ters yöne geçiş veya uzun ara kalanı sıfırlar. Hızlı ayar için sürükle. Odaktayken yukarı/aşağı oklar 4 puan (`Shift` ile 1), `Page Up`/`Page Down` 10 puan değiştirir; `Home`/`End` en düşük ve en yüksek düzeye gider.
 - **Hızlı işlemler:** Hoparlör sesi kapatır veya açar. Güneş simgesi ve sağ tık hazır düzeyleri gösterir.
-- **Dahili ekran:** Parlaklık, Windows WMI üzerinden erişilebilen dahili ekranı yönetir.
-- **Ses çıkışı:** Ses karıştırıcısının ilk satırı geçerli çıkışı gösterir. Başka birini seçersen Windows'un varsayılanı olur, aramalar da oraya geçer.
+- **Parlaklık:** Panel ve Ada öncelikle dahili ekranın parlaklığını ayarlar. Dahili ekrana erişilemiyorsa panelin bulunduğu monitör DDC/CI desteklediği sürece onun parlaklığını ayarlayabilirsin.
+- **Ses çıkışı ve mikrofon:** Ses karıştırıcısının üst kısmından Windows’un aramalarda da kullanacağı varsayılan ses çıkışını ve mikrofonu seçebilirsin. Mikrofon düğmesiyle tüm mikrofonları sessize alabilir veya sesi geri açabilirsin.
 - **Ses karıştırıcısı:** Varsayılan çıkıştaki etkin ve beklemedeki uygulama seslerini listeler. Uygulama sesi ve sessiz durumu ayrı ayarlanır; yeni oturumlar için *Yenile*'ye tıkla. Uygulama adı belirlenemezse işlem adı gösterilir.
 - **Pil ve güç:** Yüklü Windows güç planlarını listeler (Dengeli seçiliyken gizlenebilen standart planlar dahil), seçimi doğrudan uygular ve geçiş sonrası etkin planı doğrular.
 

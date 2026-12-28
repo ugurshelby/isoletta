@@ -34,6 +34,16 @@ internal static class ReliabilityChecks
         Require(Microphones.ToOpen([Input("a", true), Input("b", true, true)], new HashSet<string> { "a" }) is ["a"], "opens only its own");
         Require(Microphones.ToOpen([Input("a", true), Input("b", true, true)], none) is ["b"], "opens the default after an outside mute");
         Require(Microphones.Arrived([Input("a", false), Input("new", false)], new HashSet<string> { "a" }) is ["new"], "new input while muted");
+        var ours = new HashSet<string> { "usb" };
+        Require(Microphones.ToOpen([Input("built-in", true, true)], ours).Length == 0, "unplugged owned microphone");
+        HashSet<string> known = [], refused = [];
+        List<string> attempts = [];
+        (bool, int) Read(params Microphones.Input[] inputs) =>
+            Microphones.Protect([.. inputs], known, refused, ours, id => { attempts.Add(id); return id != "bad"; });
+        Require(Read(Input("usb", true)) == (true, 0) && Read() == (true, 0) && ours.Contains("usb"), "disconnected input");
+        Require(Read(Input("usb", false), Input("bad", false)) == (true, 1) && attempts.SequenceEqual(["usb", "bad"]), "reconnect and refusal");
+        Require(Read(Input("usb", true), Input("bad", false), Input("new", false)) == (true, 0) && ours.Contains("new") && !ours.Contains("bad"), "protect after refusal");
+        Require(Read(Input("new", false)) == (false, 0), "manual override");
     }
 
     static void Notes()

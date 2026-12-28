@@ -232,7 +232,7 @@ public partial class App
             new Sidebar(true).CheckLayouts(log);
             Locale.Choice = "tr";
             var panel = new Sidebar(true);
-            panel.CheckViews(log);
+            await panel.CheckViews(log);
             await panel.CheckCalcInput(log);
             var sound = await Task.Run(() => Hardware.Sound());
             log.Add($"Audio endpoint available: {sound.Level >= 0}");
@@ -326,23 +326,38 @@ internal sealed partial class Sidebar
 
     Button FindButton(string text) => AllButtons(panel).Single(b => Equals(b.ToolTip, text));
 
-    public void CheckViews(List<string> log)
+    public async Task CheckViews(List<string> log)
     {
         CheckLayouts(log);
+        ControlChecks.Run(Require);
         void Hit(string text) => FindButton(text).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         ShowPage(Page.Home);
+        Hit("Daha fazla denetim");
+        Require(page==Page.Controls,"Home to controls");
+        Hit("Geri");
+        Require(page==Page.Home,"Controls to home");
         Hit("Daralt");
+        device.Silent=true;UpdateLabels();
+        Require(railSound?.Content is System.Windows.Shapes.Path muted && muted.Data==Kit.Glyph("\uE74F"),"Rail muted");
+        device.Silent=false;UpdateLabels();
+        Require(railSound?.Content is System.Windows.Shapes.Path unmuted && unmuted.Data==Kit.Glyph(Speaker),"Rail unmuted");
         Hit("Ses");
         Require(page == Page.Volume, "Rail to sound");
         Hit("Geri");
         Hit("Kenara gizle");
+        Require(page == Page.Handle && collapsedPage == Page.Handle,"Hide to edge");
+        ShowPage(Page.Home);
+        Hit("Daralt");
+        Require(page == Page.Handle,"Collapse to preferred handle");
         Hit("Isoletta'yı göster");
+        Require(collapsedPage == Page.Rail && !PreferenceText().Split(' ').Contains("handle"),"Restore rail preference");
         Hit("Paneli aç");
         Require(page == Page.Home, "Handle to home");
         Hit("Odak");
         Hit("15 dakika");
         Hit("Başlat");
         Require(deadline != null && focusMinutes == 15,"Focus start");
+        Require((deadline-FocusNow)?.TotalSeconds is > 895 and <= 900,"Focus deadline uses elapsed milliseconds");
         Hit("Bitir");
         Require(deadline == null,"Focus stop");
         var fields=panel.Children.OfType<TextBox>().ToArray();
@@ -361,26 +376,55 @@ internal sealed partial class Sidebar
         Require(FocusStamp(TimeSpan.FromSeconds(3599.0)) == "59:59", "Timer stamp under hour");
         Require(FocusStamp(TimeSpan.FromSeconds(3600.0)) == "01:00:00", "Timer stamp exact hour");
 
+        var main = new Screens.Screen(1, "main", true, new(0, 0, 1920, 1080), new(0, 0, 1920, 1040), 1);
+        var above = new Screens.Screen(2, "above", false, new(-2560, -400, 2560, 1440), new(-2560, -340, 2560, 1380), 1.5);
+        Require(Screens.Panel(main, false, 364, 566) == new Int32Rect(0, 237, 364, 566) && Screens.Panel(main, true, 364, 566).X == 1556, "Panel on the main screen");
+        Require(Screens.Panel(above, true, 364, 566) == new Int32Rect(-546, -75, 546, 849), "Panel on a scaled screen left of the main one");
+        Require(Screens.Top(main, 400, 222) == new Int32Rect(760, 7, 400, 222) && Screens.Top(above, 400, 222) == new Int32Rect(-1580, -332, 600, 333), "Ada stays below a taskbar at the top");
+        Require(Screens.Panel(main with { Work = new(0, 0, 1920, 400) }, false, 364, 566).Height == 400, "Panel fits a low screen");
+        var shortTop = Screens.Top(main with { Bounds = new(0,0,800,400), Work = new(0,80,800,320), Scale = 2 },400,222);
+        Require(shortTop == new Int32Rect(120,90,559,310), "Ada fits below the taskbar on a short display");
+        Require(LinkInterval==30_000 && !IslandActive,"No radios or island");
+        linksFailed=true;
+        Require(LinkInterval==5_000,"Retry connection failures");
+        linksFailed=false;
+        Require(Screens.Pick([main, above], "above") == above && Screens.Pick([main], "above") == main && Screens.Pick([above, main], "") == main, "An unplugged screen falls back to the main one");
+
         var prefPanel = new Sidebar(true);
+        string savedScreen = Screens.Choice;
         bool savedReduce = Fx.Reduce;
         string savedChoice = Locale.Choice;
         try
         {
-            prefPanel.ParsePreferences("copyright not-manual no-hover-extra my-show-text over-games-2 usage-alerts-off no-hotkeys-x reduce-motion-2 lang=en timer=900");
-            Require(!prefPanel.right && prefPanel.autoHide && prefPanel.hoverEnabled && !Fx.Reduce &&
+            prefPanel.ParsePreferences("private clear-windows");
+            string controls=prefPanel.PreferenceText();
+            prefPanel.ParsePreferences("not-private clear-windows-old");
+            Require(!prefPanel.privateMode && !prefPanel.clearWindows,"Control defaults and exact tokens");
+            prefPanel.ParsePreferences(controls);
+            Require(prefPanel.privateMode && prefPanel.clearWindows,"Control tokens round trip");
+            prefPanel.ParsePreferences("copyright not-handle not-manual no-hover-extra my-show-text over-games-2 over-windows-2 usage-alerts-off no-hotkeys-x reduce-motion-2 lang=en timer=900");
+            Require(prefPanel.collapsedPage==Page.Rail,"Default rail preference");
+            prefPanel.ChooseEdge(Page.Handle);
+            string savedHandle=prefPanel.PreferenceText();
+            prefPanel.ParsePreferences("");
+            Require(prefPanel.collapsedPage==Page.Rail,"Absent handle preference");
+            prefPanel.ParsePreferences(savedHandle);
+            Require(prefPanel.collapsedPage==Page.Handle,"Handle preference round trip");
+            Require(Screens.Choice == "" && !prefPanel.right && prefPanel.autoHide && prefPanel.hoverEnabled && !Fx.Reduce &&
                 prefPanel.islandEnabled && prefPanel.notifications && !prefPanel.showText &&
-                prefPanel.hideInFullscreen && !prefPanel.usageAlerts && prefPanel.hotkeysEnabled &&
+                prefPanel.hideInFullscreen && prefPanel.yieldToWindows && !prefPanel.usageAlerts && prefPanel.hotkeysEnabled &&
                 Locale.Choice == "en" && prefPanel.focusMinutes == 15 && prefPanel.focusSeconds == 0, "Preference token isolation");
-            prefPanel.ParsePreferences("right manual no-hover reduce-motion no-island no-alerts show-text over-games usage-alerts no-hotkeys lang=tr timer=3665");
+            prefPanel.ParsePreferences("right manual no-hover reduce-motion no-island no-alerts show-text over-games over-windows usage-alerts no-hotkeys lang=tr timer=3665 screen=\\\\?\\DISPLAY#X");
             Require(prefPanel.right && !prefPanel.autoHide && !prefPanel.hoverEnabled && Fx.Reduce &&
                 !prefPanel.islandEnabled && !prefPanel.notifications && prefPanel.showText &&
-                !prefPanel.hideInFullscreen && prefPanel.usageAlerts && !prefPanel.hotkeysEnabled &&
-                Locale.Choice == "tr" && prefPanel.focusMinutes == 61 && prefPanel.focusSeconds == 5, "Preference token flags");
+                !prefPanel.hideInFullscreen && !prefPanel.yieldToWindows && prefPanel.usageAlerts && !prefPanel.hotkeysEnabled &&
+                Locale.Choice == "tr" && Screens.Choice == @"\\?\DISPLAY#X" && prefPanel.focusMinutes == 61 && prefPanel.focusSeconds == 5, "Preference token flags");
         }
         finally
         {
             Fx.Reduce = savedReduce;
             Locale.Choice = savedChoice;
+            Screens.Choice = savedScreen;
         }
 
         var langIsland = new IslandWindow(this);
@@ -487,7 +531,7 @@ internal sealed partial class Sidebar
         Require(page==Page.Rail,"Rail back");
         log.Add("Discovery, context clicks, password and PIN checks OK");
         var testIsland=new IslandWindow(this);
-        testIsland.Verify(log);
+        await testIsland.Verify(log);
         testIsland.Close();
         CheckCalculator(log);
         CheckMotion(log);

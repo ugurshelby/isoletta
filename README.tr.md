@@ -40,7 +40,7 @@ Hızlı notlar ve odak sayacı da aynı panelde. Windows'ta bunlara uygulama ba�
 | Isoletta paneli, Ada, odak sayacı, notlar, ses | Var | Var |
 | Diller | Türkçe, İngilizce | Türkçe, İngilizce |
 | Medya | Tarayıcılar dahil, Windows'a bilgi veren oynatıcılar | Müzik ve Spotify, isteğe bağlı |
-| Ekran | Dahili ekranlarda parlaklık | Karartma filtresi |
+| Ekran | Dahili ekranlarda ve DDC/CI destekleyen monitörlerde parlaklık, yansıtma | Karartma filtresi |
 | Bağlantılar | Wi-Fi ve Bluetooth ile bulma, bağlanma, eşleştirme | Wi-Fi durumu |
 | Hesap makinesi | Çözüm adımları, dört fonksiyona kadar grafik, kökler ve kesişimler | Sayısal türev ve integral, tek grafik |
 | Ekranı açık tutma | Var | Var |

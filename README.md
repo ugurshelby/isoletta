@@ -36,7 +36,7 @@ The panel waits at the edge of the screen as a thin handle. Move the pointer to 
 
 **Ada holds things for you.** On Windows, drop files on Ada, open the folder or message you need, and drag them out again. Mute every active microphone in Windows or keep the screen on from the same place.
 
-Quick notes and a focus timer are in the same panel. On Windows it also has volume per app, audio output, Wi-Fi and Bluetooth lists, and screenshots.
+Quick notes and a focus timer are in the same panel. On Windows it also has volume per app, audio output and microphone, Wi-Fi and Bluetooth lists, and screenshots.
 
 ## Windows and macOS
 
@@ -45,7 +45,7 @@ Quick notes and a focus timer are in the same panel. On Windows it also has volu
 | Edge panel, Ada, focus timer, notes, volume | Yes | Yes |
 | Languages | Turkish, English | Turkish, English |
 | Media | Any player that reports to Windows, including browsers | Music and Spotify, optional |
-| Screen | Brightness of built-in displays | Dimming filter |
+| Screen | Brightness of built-in displays and monitors with DDC/CI, projection | Dimming filter |
 | Connections | Find, join and pair over Wi-Fi and Bluetooth | Wi-Fi status |
 | Calculator | Worked solutions, up to four functions, roots and intersections | Numeric derivative and integral, one graph |
 | Keep the screen on | Yes | Yes |

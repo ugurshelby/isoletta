@@ -34,6 +34,7 @@ internal sealed partial class Sidebar
         RenderSheet("Isoletta-Ders.png",[(Page.Calculator,405,3),(Page.Calculator,405,4),(Page.Calculator,405,5)]);
         RenderSheet("Isoletta-Grafik.png",[(Page.Calculator,405,6),(Page.Calculator,405,7),(Page.Calculator,405,8)]);
         RenderSheet("Isoletta-Araclar.png",[(Page.Focus,405,0),(Page.Mixer,405,1),(Page.BluetoothList,405,2)]);
+        RenderSheet("Isoletta-Denetimler.png",[(Page.Controls,405,0),(Page.Mixer,405,1),(Page.IslandSettings,405,2)]);
         RenderSheet("Isoletta-Ilk.png",[(Page.Welcome,405,0),(Page.Welcome,405,1),(Page.Welcome,405,2)]);
         RenderSheet("Isoletta-Limitler.png",[(Page.Usage,405,0),(Page.Usage,405,1)]);
         var demo=new IslandWindow(this);
