@@ -24,3 +24,12 @@ Copy-Item "$runtime\LICENSE.TXT" "$target\DOTNET-LICENSE.txt"
 Copy-Item "$runtime\THIRD-PARTY-NOTICES.TXT" "$target\DOTNET-NOTICES.txt"
 Compress-Archive -Path $target -DestinationPath "$out\Isoletta-Windows-x64.zip" -Force
 Write-Host "Packaged $out\Isoletta-Windows-x64.zip"
+
+$compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+if (Test-Path $compiler) {
+    & $compiler /Qp setup.iss
+    if ($LASTEXITCODE) { throw 'The installer could not be built' }
+    Write-Host "Packaged $out\Isoletta-Setup.exe"
+}
+elseif ($env:CI) { throw 'Inno Setup 6 is missing' }
+else { Write-Host 'No installer: Inno Setup 6 is not on this computer' }

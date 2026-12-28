@@ -37,7 +37,7 @@ jobs:
         run: |
           python3 scripts/release_notes.py "$GITHUB_REF_NAME" > notes.md
           cd packages
-          sha256sum Isoletta-Windows-x64.zip Isoletta-macOS.dmg > SHA256SUMS.txt
+          sha256sum Isoletta-Setup.exe Isoletta-Windows-x64.zip Isoletta-macOS.dmg > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Isoletta ${GITHUB_REF_NAME#v}" --notes-file ../notes.md \
-            Isoletta-Windows-x64.zip Isoletta-macOS.dmg SHA256SUMS.txt
+            Isoletta-Setup.exe Isoletta-Windows-x64.zip Isoletta-macOS.dmg SHA256SUMS.txt

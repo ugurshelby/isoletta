@@ -2,6 +2,16 @@
 
 Isoletta follows [semantic versioning](https://semver.org). Each section below becomes the notes of its release.
 
+## 1.2.1
+
+This release is for Windows. The app itself does not change, and neither does the macOS app.
+
+- **A setup file.** Open `Isoletta-Setup.exe` and choose *Install*: Isoletta is added to the Start menu and to the installed apps of Windows. No administrator password is needed.
+- Opening a newer setup file updates Isoletta. It closes the app, saves your note first and keeps your settings, also when you used the ZIP before.
+- Uninstalling asks whether to delete your note and settings too.
+
+The ZIP is still here for anyone who prefers it. Windows can still warn about an unknown publisher, because Isoletta has no paid certificate: choose *More info*, then *Run anyway*.
+
 ## 1.2.0
 
 This release is for Windows. The macOS app does not change.
